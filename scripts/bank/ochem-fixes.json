@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "note": "OChem accuracy audit fixes, 2026-11-23. Applied by scripts/bank/apply-ochem-fixes.py to every copy. Keys never move unless a fix says correct. Log: reports/acelabs-ochem-2026-11-23/audit-log.md.",
+ "fixes": {
+  "OC_mec021": {
+   "why": "First-order kinetics with no dependence on water means water is not in the slow step. The slow step is ionization of C-Br to the tertiary carbocation; water traps it afterward. This cation is already tertiary, so it does not rearrange.",
+   "note": "explanation claimed an observed rearrangement; the 2-methyl-2-butyl cation does not rearrange"
+  },
+  "OC_mec024": {
+   "q": "Solvolysis of 2-chloro-2,3-dimethylbutane in 80% aqueous acetone follows rate = k[RX], independent of the water concentration. Which step controls the rate of this SN1 process?",
+   "why": "Independence of rate from nucleophile concentration points to ionization as the slow step. Once the tertiary cation forms, any shift and the capture by water happen quickly in non-rate-determining steps.",
+   "note": "stem said a rearranged product was detected; the 1,2-hydride shift in this cation is degenerate (gives the same cation), so no distinct rearranged product forms"
+  },
+  "OC_mec030": {
+   "opts": {"1": "Each SN2 exchange inverts one molecule, and each inverted molecule cancels the rotation of one unreacted molecule"},
+   "why": "Each backside SN2 attack by iodide inverts one molecule (S to R). That new R molecule cancels the rotation of one remaining S molecule, so every exchange removes the optical rotation of two molecules. Optical activity therefore falls twice as fast as the label is taken up.",
+   "note": "keyed choice and explanation gave the wrong reason (two inversions per racemization would make racemization slower, not faster)"
+  },
+  "OC_ste031": {
+   "opts": {"4": "A chiral compound with no internal symmetry"},
+   "note": "choice E (a constitutional isomer of 1,1-dibromobutane) was also a true statement about the molecule"
+  },
+  "OC_lf003": {
+   "q": "A compound with molecular formula C4H8O shows the following 1H NMR: a triplet at 1.06 ppm (3H), a singlet at 2.13 ppm (3H), and a quartet at 2.45 ppm (2H). The IR spectrum shows a strong absorption at 1715 cm−1 and no broad O-H stretch. Identify the compound.",
+   "opts": {"0": "2-butanone (CH3COCH2CH3)", "1": "butanal (CH3CH2CH2CHO)", "2": "2-methylpropanal ((CH3)2CHCHO)", "3": "3-buten-1-ol (CH2=CHCH2CH2OH)", "4": "tetrahydrofuran (a cyclic ether, C4H8O)"},
+   "why": "IR at 1715 cm−1 with no broad O-H stretch means a ketone (or aldehyde). Three signals: a CH3 singlet at 2.13 next to C=O, and an ethyl group (triplet 3H, quartet 2H) with its CH2 also next to C=O. No aldehyde H near 9.5 to 10 ppm. That is 2-butanone, CH3COCH2CH3, which fits C4H8O.",
+   "note": "known bad item: the NMR fits 2-butanone (C4H8O), no choice matched and the formula said C5H10O (2-pentanone would show four signals). Formula and choices rebuilt as C4H8O isomers; key stays A"
+  }
+ }
+}
