@@ -107,7 +107,7 @@ const COACHING = { 'coaching.student@example.com': 'S35', 'paused.student@exampl
 const lookups = { student: async (e) => (COACHING[e] ? { portalId: COACHING[e] } : null), crash: async () => null };
 // nothing a coaching student sees may talk about money
 const MONEY = /\$|\bpay|price|buy|purchase|checkout|refund|charge|cost|subscription/i;
-const PRICE_CENTS = { price_LOCAL: 24900, price_OCHEM: 9900, price_UPGRADE: 15000 };
+const PRICE_CENTS = { price_LOCAL: 24900, price_OCHEM: 9900, price_GCHEM: 9900, price_UPGRADE: 15000 };
 const stripeFetch = async (url, init = {}) => {
   const pm = /\/v1\/prices\/([^/?]+)$/.exec(String(url));
   if (pm) return new Response(JSON.stringify({ object: 'price', id: pm[1], active: true, type: 'one_time', recurring: null, currency: 'usd', unit_amount: PRICE_CENTS[pm[1]] }), { status: 200 });
@@ -123,7 +123,7 @@ const stripeFetch = async (url, init = {}) => {
 
 let base = '';
 const env = () => ({ ACE_LABS_SIGN_IN: 'on', ACE_LABS_ACCOUNTS: 'on', ACE_LABS_HANDOFF_SECRET: secret, AIRTABLE_PAT: 'local-only', ACE_LABS_SITE_URL: base, ACE_LABS_COACH_EMAILS: 'coach@example.com',
-  STRIPE_SECRET_KEY: 'sk_test_local', ACE_LABS_PASS_PRICE_ID: 'price_LOCAL', ACE_LABS_OCHEM_PRICE_ID: 'price_OCHEM', ACE_LABS_UPGRADE_PRICE_ID: 'price_UPGRADE', STRIPE_WEBHOOK_SECRET: whsec, ACE_LABS_PASS_PRICE_LABEL: '$249', ACE_LABS_PASS_DAYS: '90' });
+  STRIPE_SECRET_KEY: 'sk_test_local', ACE_LABS_PASS_PRICE_ID: 'price_LOCAL', ACE_LABS_OCHEM_PRICE_ID: 'price_OCHEM', ACE_LABS_GCHEM_PRICE_ID: 'price_GCHEM', ACE_LABS_UPGRADE_PRICE_ID: 'price_UPGRADE', STRIPE_WEBHOOK_SECRET: whsec, ACE_LABS_PASS_PRICE_LABEL: '$249', ACE_LABS_PASS_DAYS: '90' });
 const server = http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   try {
@@ -264,8 +264,9 @@ try {
   await A.page.waitForSelector('#s-pass:not([hidden])');
   assert.equal(await A.page.textContent('#p-all'), '$249');
   assert.equal(await A.page.textContent('#p-ochem'), '$99');
+  assert.equal(await A.page.textContent('#p-gchem'), '$99');
   assert.equal(await A.page.textContent('#t-all'), '90 days. One payment. It does not renew.');
-  assert.equal(await A.page.locator('#s-pass .card.plan').count(), 2, 'two options only');
+  assert.equal(await A.page.locator('#s-pass .card.plan').count(), 3, 'three options: OChem, Gen Chem, everything');
   await check(A.page, 'paywall'); await shot(A.page, '05-paywall-390');
   const st402 = await A.page.evaluate(() => fetch('/shared/dat-mock-tests.js', { credentials: 'same-origin' }).then((r) => r.status));
   assert.equal(st402, 402);
@@ -382,6 +383,30 @@ try {
     await O.context.close();
   }
   ok('the Organic Chemistry pass opens OChem only, and the $150 upgrade opens everything', '390 and 360');
+
+  // 6b. the General Chemistry pass: $99 opens the audited Gen Chem core only; then the same $150 upgrade
+  for (const w of [390, 360]) {
+    const G = await phone(w);
+    await (await emailSignIn(G.page, `general${w}@example.com`, '/pass/')).verify();
+    await G.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await G.page.waitForSelector('#buy-gchem:not([hidden])');
+    await Promise.all([G.page.waitForURL(/checkout\.stripe\.com/), G.page.click('#buy-gchem')]);
+    const gid = new URL(G.page.url()).pathname.split('/').pop(); const gcs = stripeSessions[gid];
+    assert.equal(gcs.metadata.kind, 'gchem'); assert.equal(gcs.amount_total, 9900);
+    await G.page.goto(gcs.success.replace('{CHECKOUT_SESSION_ID}', gid), { waitUntil: 'load' });
+    await G.page.waitForSelector('#paid:not([hidden])', { timeout: 20000 });
+    assert.equal(await G.page.textContent('#a-plan'), 'General Chemistry pass');
+    const gc = await G.page.evaluate(() => fetch('/data/gchem.json', { credentials: 'same-origin' }).then((r) => r.json()));
+    assert.ok(!gc.sample && gc.items.length > 10, 'the full Gen Chem bank');
+    const oc = await G.page.evaluate(() => fetch('/data/ochem.json', { credentials: 'same-origin' }).then((r) => r.json()));
+    assert.equal(oc.sample, true, 'OChem stays the sample');
+    assert.equal(await G.page.evaluate(() => fetch('/tools/gc/traps-library.json', { credentials: 'same-origin' }).then((r) => r.status)), 402, 'an unaudited Gen Chem bank stays closed');
+    await G.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await G.page.waitForSelector('#s-up:not([hidden])');
+    assert.match(await G.page.textContent('#up-lead'), /General Chemistry pass is active/);
+    assert.match(await G.page.textContent('#buy-up'), /^\$150 to unlock everything$/);
+    await check(G.page, 'pass, upgrade from Gen Chem'); await shot(G.page, `16-pass-upgrade-gchem-${w}`);
+    await G.context.close();
+  }
+  ok('the General Chemistry pass opens the Gen Chem core only and is offered the $150 upgrade', '390 and 360');
 
   const D = await phone(360);
   await (await emailSignIn(D.page, 'nosy@example.com', '/')).verify();
