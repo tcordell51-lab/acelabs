@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "note": "Gen Chem accuracy audit fixes, 2026-11-23. Applied by scripts/bank/apply-gchem-fixes.py to every copy. Keys never move unless a fix says correct. Log: reports/acelabs-gchem-2026-11-23/audit-log.md.",
+ "fixes": {
+  "GC_mc-e1": {
+   "why": "n = m/MW = 22.0 g / 44.0 g/mol = 0.500 mol. The common slip is dividing the wrong way (44.0/22.0 = 2.0); set it up as g × (1 mol / 44.0 g) so the units cancel to mol.",
+   "note": "explanation said the inverted division is 22/44 = 2"
+  },
+  "GC_mc-e15": {
+   "why": "n = 100.0 / 58.5 = 1.71 mol of NaCl. Dividing the wrong way gives 58.5/100.0 = 0.585; 5.85 and 17.1 are decimal slips, and 58.5 is the molar mass itself. Check: 1.71 × 58.5 ≈ 100 g.",
+   "note": "explanation said 5.85 and 17.1 come from reversing the division"
+  },
+  "GC_mc-e16": {
+   "why": "Stoichiometric ratio = 7 mol O₂ / 2 mol C₂H₆ = 3.5. So 1.00 mol C₂H₆ needs 1.00 × 3.5 = 3.5 mol O₂. Forgetting to divide by 2 gives the 7.0 trap; taking ethane's coefficient or assuming 1:1 gives 2.0 or 1.0.",
+   "note": "explanation said reading 7:2 inverted gives 3.0 or 2.0"
+  },
+  "GC_mc-e18": {
+   "why": "n_glucose = 36/180 = 0.200 mol; n_H = 0.200 × 12 = 2.40 mol. Using 2 H instead of 12 gives 0.40; multiplying by 6 (the C count) gives 1.2.",
+   "note": "explanation named a 0.20 trap that is not a choice"
+  },
+  "GC_s2": {
+   "why": "V₂ = M₁V₁/M₂ = (6.00)(100)/(0.500) = 1200 mL. Stopping at M₁V₁ = 600 (not dividing by 0.500) is the common slip; dividing by 0.0500 gives 12000. Check: a more dilute solution needs a LARGER volume.",
+   "note": "explanation's account of the 600 mL trap was garbled (6/0.5 = 12 then × 50)"
+  },
+  "GC_xp006": {
+   "why": "Initial moles: n = PV/RT = (1.00)(2.50)/(0.0821 × 298) = 0.1023 mol. Add 0.020 mol: n = 0.1223 mol. New T = 100 + 273 = 373 K. P = nRT/V = (0.1223)(0.0821)(373)/2.50 = 1.50 atm. Heating alone would give 1.25 atm; the added gas supplies the rest.",
+   "note": "explanation ended with a self-correction ('Re-check: actually ...') shown to students"
+  },
+  "GC_sw-e7": {
+   "opts": {
+    "1": "The first H+ fully, the second only partly"
+   },
+   "note": "keyed choice read 'Both H+ partially (1 fully, 2nd partial)', which contradicts itself"
+  },
+  "GC_ek-e3": {
+   "q": "For the reaction 2 A(g) ⇌ B(g) at 298 K and 1 atm, the reaction quotient is Q = [B]/[A]^2. At a given instant the concentrations are measured as [A] = 0.50 M and [B] = 4.0 M, before equilibrium is reached. What is the value of Q at this instant?",
+   "opts": {
+    "0": "0.063",
+    "1": "16",
+    "2": "8.0",
+    "3": "4.0",
+    "4": "32"
+   },
+   "why": "Q = [B]/[A]^2 = 4.0/(0.50)^2 = 4.0/0.25 = 16. Forgetting to square [A] gives 4.0/0.50 = 8.0; using 2[A] gives 4.0; flipping the ratio gives 0.25/4.0 = 0.063.",
+   "note": "with [A] = 1.0 M the item could not catch a missed square (its own explanation said so); [A] is now 0.50 M, key stays B"
+  },
+  "GC_ks-h1": {
+   "why": "If s = solubility, then [Ag⁺] = 2s and [CrO₄²⁻] = s, so K_sp = (2s)²(s) = 4s³. Solving: s³ = K_sp/4 = 2.75×10⁻¹³, s = (2.75×10⁻¹³)^(1/3) ≈ 6.5×10⁻⁵ M. Treating the salt as 1:1 (s = √K_sp) gives the much smaller 1.0×10⁻⁶ trap.",
+   "note": "explanation said forgetting the (2s)^2 factor gives 1.0e-6; that value comes from treating the salt as 1:1"
+  },
+  "GC_ic-q2": {
+   "opts": {
+    "1": "No: x/[HA]0 = 80% exceeds the 5% threshold"
+   },
+   "note": "keyed choice read x/[A]0; it means x/[HA]0"
+  },
+  "GC_ks-q2": {
+   "why": "s = (Ksp/4)^(1/3) = (5.6e-12/4)^(1/3) = (1.4e-12)^(1/3) = 1.12 x 10^-4 M ~ 1.1 x 10^-4 M. Treating the salt as 1:1 (s = sqrt(Ksp)) would give 2.4 x 10^-6, which is not offered; 2.4 x 10^-4 and 7.5 x 10^-5 are cube-root slips, and 5.6 x 10^-6 copies the digits of Ksp.",
+   "note": "explanation named a 2.4e-6 trap that is not among the choices"
+  },
+  "GC_e1": {
+   "why": "q = (100.0)(0.450)(60) = 2700 J. Dropping a factor of 10 gives 270; a decimal slip in c (4.50) gives 27000. Always include all three terms with correct units.",
+   "note": "explanation said multiplying by 100 instead of 60 gives 27000 (it gives 4500)"
+  },
+  "GC_ca1": {
+   "why": "Apply q = m·c·ΔT with m = 100.0 g, c = 4.18 J/g·°C, ΔT = 25.0°C. q = 100 × 4.18 × 25 = 10,450 J ≈ 10.45 kJ. A decimal slip gives 1045 J or 104,500 J; 41.8 J skips ΔT and the mass.",
+   "note": "explanation said forgetting the mass gives 1045 J (it gives 104.5 J)"
+  }
+ }
+}
