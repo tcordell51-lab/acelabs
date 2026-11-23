@@ -242,4 +242,26 @@ D.cards.forEach((c,i)=>{const b=document.createElement('button');b.type='button'
 const t0=new Date();const sc=document.getElementById('sched');
 [1,3,7,21].forEach(n=>{const d=new Date(t0);d.setDate(d.getDate()+n);sc.insertAdjacentHTML('beforeend','<div><b>Day '+n+'</b>'+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</div>');});
 </script>
+<script>
+/* Phone floor (2026-11-23 Gen Chem sweep, same as the OChem pages): on a phone no text label is drawn
+   under 12px. Drawings inside SVG keep their own scale. Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body></html>
