@@ -24,7 +24,7 @@ const bank = JSON.parse(fs.readFileSync(SRC, 'utf8'));
 const pools = {
   bio: (bank.bio || []).filter((q) => q._rewritten === true || q._expert === true),
   gc: bank.gc || [],
-  ochem: bank.ochem || [],
+  ochem: (bank.ochem || []).filter((q) => !q._quarantine),
   qr: (bank.qr || []).filter((q) => (q.id && /_xp/i.test(q.id)) || q.why),
 };
 function pick(pool) {

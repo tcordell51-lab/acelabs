@@ -114,7 +114,8 @@ const DAT = JSON.parse(read('scripts/dat-mock-bank.json'));
 function ochem() {
   const out = [], skipped = [];
   for (const q of DAT.ochem || []) {
-    if (!Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
+    // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
+    if (q._quarantine || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
     out.push({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
       stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
   }

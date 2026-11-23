@@ -8,7 +8,8 @@
 
 Copies patched: scripts/dat-mock-bank.json (the source of data/ochem.json and the diagnostic) and
 shared/dat-mock-tests.js (Prometric practice tests). A fix never moves the key unless it says
-"correct". Fields: q (stem), opts {index: text}, why, correct, note (why the fix was made).
+"correct". Fields: q (stem), opts {index: text}, why, correct, quarantine (reason; the item is
+then never served), note (why the fix was made).
 Written for the OChem accuracy audit, 2026-11-23 (reports/acelabs-ochem-2026-11-23/audit-log.md).
 """
 import json, re, sys
@@ -25,6 +26,7 @@ def patch(q):
     for i, t in (f.get('opts') or {}).items(): q['opts'][int(i)] = t
     if 'why' in f: q['why'] = f['why']
     if 'correct' in f: q['correct'] = f['correct']
+    if 'quarantine' in f: q['_quarantine'] = f['quarantine']   # never served: build-ace-banks and the diagnostic skip it
     return json.dumps(q, sort_keys=True, ensure_ascii=False) != before
 
 def walk(o, hits):
