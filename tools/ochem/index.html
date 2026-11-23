@@ -4400,6 +4400,30 @@ html[data-theme="dark"] .dt-case-select{background:var(--white);color:var(--ink)
 #welcomeCard{box-sizing:border-box}
 .welcome-title{white-space:normal;overflow-wrap:anywhere}
 @media (max-width:720px){.welcome-grid{grid-template-columns:1fr;padding:1rem}.welcome-title{padding:1rem .8rem .2rem}}
+
+/* Phone pass (2026-11-23, OChem sweep at 390 and 360). #content clips sideways overflow below 780px,
+   so wide drawings were cut off instead of scrolling. Wide structures now scroll inside their own
+   box (swipe), small drawings keep a readable size, and labels never go under 12px. */
+@media (max-width:720px){
+  .box-text{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+  .box-text > svg{max-width:none;}
+  .mech-player-head{flex-wrap:wrap;}
+  .mech-player-head > *{min-width:0;max-width:100%;}
+  .mech-player-head > div:last-child{flex-wrap:wrap;margin-left:0!important;row-gap:.4rem;}
+  .mech-arrow-legend{flex-wrap:wrap;margin-left:0;font-size:12px;}
+  .mech-stage{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+  .mech-stage svg{min-width:640px;}
+  table.dtbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;}
+  .atlas-wrap,.cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .atlas-wrap > svg.atlas-svg{min-width:760px;}
+  .atlas-wrap:has(> svg.atlas-svg) > .atlas-sub::after{content:" Swipe the plate sideways to see all of it.";font-style:normal;font-weight:700;color:var(--gold-d);}
+  .rxn-tag{white-space:normal;flex-shrink:1;max-width:100%;}
+  .takeaway li,.takeaway li b{overflow-wrap:anywhere;white-space:normal;}
+}
+@media (max-width:480px){
+  .sec-number,.reagent-key-label,.rxn-tag,.box-label,.hub-night-tie,.tm-hint,.lbl,.flash-label,.atlas-sub,
+  .intro-kicker,.path-step-time,.hubs-kicker,.welcome-tip,.mech-player-title small{font-size:12px;}
+}
 </style>
 <link rel="stylesheet" href="../../shared/al-motion.css?v=1">
 <link rel="stylesheet" href="/shared/ace-cream.css?v=3">
@@ -33103,5 +33127,27 @@ window.__rw3d = async function (host, mol) {
   <script src="/shared/ace-shell.js?v=4" defer></script>
 <script src="/shared/ace-tabs.js?v=3" defer></script>
 <script src="/shared/ace-wrap.js?v=2" defer></script>
+<script>
+/* Phone floor (2026-11-23 OChem sweep): on a phone no text label is drawn under 12px. Structures
+   inside SVG keep their own scale (they scroll in their box instead). Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>
