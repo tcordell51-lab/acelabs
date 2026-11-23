@@ -26,7 +26,7 @@ const go = (r, env = ACC) => decide(r, env, { now: NOW });
 const cookieReq = async (p, claims) => req(p, { headers: { cookie: `${SESSION_COOKIE}=${await sessionToken(claims)}` } });
 const free = { sub: 'ALABCDEFGHJK', src: 'email', acct: 'ALABCDEFGHJK', plan: 'free', ent: ['free-account'] };
 const paid = { ...free, plan: 'pass', ent: ['all'], until: NOW + 30 * 86400 };
-const BANKS = ['/tools/mock/data/full-mocks.js', '/shared/dat-mock-tests.js', '/games/ochem-bank-1000.js', '/tools/rc/data/bank.js', '/tools/minitests/bank.js'];
+const BANKS = ['/tools/mock/data/full-mocks.js', '/shared/dat-mock-tests.js', '/games/qr.json', '/tools/rc/data/bank.js', '/tools/minitests/bank.js'];
 
 /* ------------------------------------------------------------------ gate */
 

@@ -90,16 +90,41 @@ export const SCOPES = Object.freeze({
     '/oc/',                       // the OChem hub, the 3D viewer, the daily run
     '/tools/ochem/',              // the OChem engine and its labs (tree, summit, decide, roots, v2, wheel, bank)
     '/tools/organic/',            // OChem Retold
-    '/data/ochem.json',           // the OChem practice bank
+    '/data/ochem.json',           // the OChem practice bank (the audited core)
     '/data/oc-3d.json',           // 3D molecule data
-    '/shared/ochem-bank.js',      // the engine's bank
     '/shared/ochem-ledger.js',
-    '/games/ochem-bank-1000.js',  // Summit, Tree and the OChem game bank
-    '/games/play.html',           // the game shell; other subjects' banks stay locked on their own
   ]),
 });
 
+/**
+ * Not released to students yet, whatever they hold (pass, comp, coaching, portal): Thomas,
+ * 2026-11-23. The OChem pass launches with the audited core only (data/ochem.json). The other
+ * three OChem banks stay hidden until each is audited; coaches and Thomas still open them.
+ * Data, not code: delete a line here to release it. A file answers 404 { error: 'not_released' };
+ * a page sends the student to its fallback.
+ */
+export const UNRELEASED_FILES = Object.freeze([
+  '/shared/ochem-bank.js',        // 1,230 items, not audited (the engine runs without it)
+  '/games/ochem-bank-1000.js',    // 1,194 items, not audited
+]);
+export const UNRELEASED_PAGES = Object.freeze({
+  '/tools/ochem/summit': '/oc/',  // runs only on the 1,000 bank
+  '/tools/ochem/tree': '/oc/',    // runs only on the 1,000 bank
+});
+/** Private-bank sections hidden from students (ace-bank-pool, ace-bank-forms). */
+export const UNRELEASED_BANK_SECTIONS = Object.freeze(['ochem']);   // ace-bank-ochem, 985 items, not audited
+
+/** Is this path held back from students right now? -> null, { file: true } or { page: fallback } */
+export function unreleased(pathname) {
+  const p = normalize(pathname).toLowerCase();
+  if (UNRELEASED_FILES.includes(p)) return { file: true };
+  const k = pageKey(p);
+  for (const [pre, to] of Object.entries(UNRELEASED_PAGES)) if (k === pre || k.startsWith(pre + '/')) return { page: to };
+  return null;
+}
+
 /** The bank sections a scope opens in the private-bank functions (ace-bank-pool). */
+// The OChem pass gets no private-bank section until ace-bank-ochem is audited (UNRELEASED_BANK_SECTIONS).
 export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']) });
 
 const MEDIA = /\.(css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|wav|ogg|mp4|webm|vtt)$/i;
@@ -172,6 +197,7 @@ export function subjectScopes(session, now) {
 /** Private-bank sections this session may practice from: every section for 'all', the scope's own otherwise. */
 export function bankSections(session, all, now) {
   const ent = effectiveEnt(session, now);
+  all = all.filter((b) => !UNRELEASED_BANK_SECTIONS.includes(b));
   if (ent.includes('all')) return all.slice();
   const open = new Set();
   for (const sc of ent) for (const b of (SCOPE_SECTIONS[sc] || [])) open.add(b);
