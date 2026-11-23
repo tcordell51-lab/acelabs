@@ -12,7 +12,9 @@
 //
 // Account JSON:
 //   { v: 1, id: 'AL...', email, created, lastLogin, lastPlan, portalId,
-//     pass: { until, grants: [{ cs, pi, days, at, amount, currency, livemode, refunded }] },
+//     pass: { until, ochemUntil, grants: [{ cs, pi, days, at, amount, currency, livemode, refunded, scope, kind }] },
+//   scope 'all' (the full pass and the upgrade) or 'ochem' (the Organic Chemistry pass). A grant
+//   written before per-subject passes has no scope and counts as 'all'.
 //     comp: { until, note, by, at } | null }
 //
 // Progress is NOT stored here. It goes to the portal's Airtable Tool State table through
@@ -29,6 +31,9 @@
 //              (default 90) from the row's Created At (the purchase), then free
 //   comp       set by hand by Thomas on /coach/accounts/
 //   pass       paid through Stripe Checkout: $249 once for 90 days, no auto-renew
+//   ochem      paid through Stripe Checkout: $99 once for 90 days, Organic Chemistry only (scope 'ochem')
+//              upgrade: while that window is open, $150 buys the full pass (the $99 counts toward
+//              $249); the full pass then runs 90 days from the upgrade
 import crypto from 'node:crypto';
 import { signToken, sessionSecret, SESSION_TYP, SESSION_COOKIE, STUDENT_ID, usableSecret } from './ace-token.mjs';
 
@@ -51,6 +56,26 @@ export const CRASH_DAYS = 90;                                      // ACE_LABS_C
 export const COMP_STATUSES = 'Active, Inactive, DAT complete';     // ACE_LABS_COMP_STATUSES (comma separated)
 export const COACH_EMAIL = 'thomas@acethedat.com';                 // ACE_LABS_COACH_EMAILS when unset (2026-11-23)
 const PRICE_LABEL = /^\$\d{1,4}(\.\d{2})?$/;
+
+/**
+ * What can be bought (Thomas, 2026-11-23). Exact amounts: Checkout refuses a Stripe price that
+ * does not match. 'all' keeps its label override (ACE_LABS_PASS_PRICE_LABEL) for the tests that
+ * existed before per-subject passes; the per-subject prices are fixed here.
+ *   all      $249  90 days  everything                  ACE_LABS_PASS_PRICE_ID
+ *   ochem     $99  90 days  Organic Chemistry only      ACE_LABS_OCHEM_PRICE_ID
+ *   upgrade  $150  90 days  everything, only while an   ACE_LABS_UPGRADE_PRICE_ID
+ *                           Organic Chemistry pass is active ($99 credited toward $249)
+ */
+export const PLANS = Object.freeze({
+  all: Object.freeze({ scope: 'all', label: PASS_PRICE_LABEL, cents: 24900, priceEnv: 'ACE_LABS_PASS_PRICE_ID', name: 'Everything' }),
+  ochem: Object.freeze({ scope: 'ochem', label: '$99', cents: 9900, priceEnv: 'ACE_LABS_OCHEM_PRICE_ID', name: 'Organic Chemistry' }),
+  upgrade: Object.freeze({ scope: 'all', label: '$150', cents: 15000, priceEnv: 'ACE_LABS_UPGRADE_PRICE_ID', name: 'Upgrade to everything' }),
+});
+export const isPlan = (k) => Object.prototype.hasOwnProperty.call(PLANS, k);
+/** The amount (cents) a plan must cost at Stripe. */
+export function planCents(env, plan) { return plan === 'all' ? passPriceCents(env) : PLANS[plan].cents; }
+/** The Stripe price id for a plan, from its env var. */
+export function planPriceId(env, plan) { return String((env && env[PLANS[plan].priceEnv]) || ''); }
 
 export function passDays(env) { return Math.max(1, Math.min(400, Math.round(Number(env && env.ACE_LABS_PASS_DAYS) || PASS_DAYS))); }
 export function crashDays(env) { return Math.max(1, Math.min(400, Math.round(Number(env && env.ACE_LABS_CRASH_DAYS) || CRASH_DAYS))); }
@@ -120,35 +145,57 @@ export async function findOrCreate(kv, email, now = Date.now()) {
 
 /* ------------------------------------------------------------------ the pass */
 
-/** Pass end (ms) from its grants: each paid grant adds its days, starting no earlier than it was paid. */
-export function passUntil(grants) {
+/** The scope a grant opens. Grants recorded before per-subject passes open everything. */
+export const grantScope = (g) => (g && g.scope === 'ochem' ? 'ochem' : 'all');
+
+/** Pass end (ms) for one scope: each paid grant adds its days, starting no earlier than it was paid. */
+export function passUntil(grants, scope = 'all') {
   let until = 0;
-  for (const g of [...(grants || [])].filter((x) => !x.refunded).sort((a, b) => a.at - b.at)) until = Math.max(until, g.at) + g.days * DAY_MS;
+  for (const g of [...(grants || [])].filter((x) => !x.refunded && grantScope(x) === scope).sort((a, b) => a.at - b.at)) until = Math.max(until, g.at) + g.days * DAY_MS;
   return until;
 }
 
-/** Record a paid Checkout session on the account. Idempotent on the session id. */
-export async function grantPass(kv, acct, { cs, pi = '', days, at = Date.now(), amount = 0, currency = 'usd', livemode = false }) {
+function refreshUntil(acct) {
+  acct.pass.until = passUntil(acct.pass.grants, 'all');
+  acct.pass.ochemUntil = passUntil(acct.pass.grants, 'ochem');
+}
+
+/** Record a paid Checkout session on the account. Idempotent on the session id. kind: all | ochem | upgrade. */
+export async function grantPass(kv, acct, { cs, pi = '', days, at = Date.now(), amount = 0, currency = 'usd', livemode = false, kind = 'all' }) {
   acct.pass = acct.pass || { until: 0, grants: [] };
   if (acct.pass.grants.some((g) => g.cs === cs)) return { acct, added: false };
-  acct.pass.grants.push({ cs, pi, days, at, amount, currency, livemode: !!livemode, refunded: false });
-  acct.pass.until = passUntil(acct.pass.grants);
+  const k = isPlan(kind) ? kind : 'all';
+  acct.pass.grants.push({ cs, pi, days, at, amount, currency, livemode: !!livemode, refunded: false, scope: PLANS[k].scope, kind: k });
+  refreshUntil(acct);
   await saveAccount(kv, acct);
   return { acct, added: true };
 }
 
-/** A full refund takes that grant's days back off. Returns the account, or null when no grant matched. */
+/** A full refund takes that grant's days (and so its scope) back off. Returns the account, or null when no grant matched. */
 export async function revokeByPaymentIntent(kv, pi) {
   for (const k of await kv.list('acct/')) {
     const acct = await getJson(kv, k);
     const g = acct && acct.pass && acct.pass.grants.find((x) => x.pi && x.pi === pi && !x.refunded);
     if (!g) continue;
     g.refunded = true;
-    acct.pass.until = passUntil(acct.pass.grants);
+    refreshUntil(acct);
     await saveAccount(kv, acct);
     return acct;
   }
   return null;
+}
+
+/**
+ * What this account may buy right now, given the access just resolved.
+ *   everything already open with no end (coach, coaching, permanent comp): nothing
+ *   an Organic Chemistry pass active: only the upgrade ($150)
+ *   otherwise: the Organic Chemistry pass and the full pass (a full pass holder may buy more days)
+ */
+export function offersFor(access) {
+  if (['coach', 'coaching'].includes(access.plan) || (access.plan === 'comp' && !access.until)) return [];
+  if (access.plan === 'ochem') return ['upgrade'];
+  if (access.ent.includes('all')) return ['all'];
+  return ['ochem', 'all'];
 }
 
 /* ------------------------------------------------------------------ who gets what */
@@ -191,7 +238,8 @@ export function airtableLookups(env, fetchImpl = fetch) {
 
 /**
  * What this account opens right now.
- * -> { plan: 'coach'|'coaching'|'comp'|'pass'|'crash'|'free', role, ent, until (ms or 0 = no end), sub, portalId }
+ * -> { plan: 'coach'|'coaching'|'comp'|'pass'|'crash'|'ochem'|'free', role, ent, until (ms or 0 = no end), sub, portalId }
+ * Comp rules are unchanged: coach, coaching, comp, crash and the full pass all carry 'all'.
  */
 export async function resolveAccess(acct, env, { now = Date.now(), lookups } = {}) {
   const email = normEmail(acct.email);
@@ -202,7 +250,7 @@ export async function resolveAccess(acct, env, { now = Date.now(), lookups } = {
 
   const options = [];
   if (acct.comp && (acct.comp.until === 0 || acct.comp.until > now)) options.push({ plan: 'comp', until: acct.comp.until || 0 });
-  const pu = passUntil(acct.pass && acct.pass.grants);
+  const pu = passUntil(acct.pass && acct.pass.grants, 'all');
   if (pu > now) options.push({ plan: 'pass', until: pu });
   const crash = await L.crash(email).catch(() => null);
   if (crash) { const cu = crash.since + crashDays(env) * DAY_MS; if (cu > now) options.push({ plan: 'crash', until: cu }); }
@@ -211,6 +259,9 @@ export async function resolveAccess(acct, env, { now = Date.now(), lookups } = {
     const best = options[options.length - 1];
     return { plan: best.plan, role: 'student', ent: ['all'], until: best.until, sub: acct.id, portalId: null };
   }
+  // the Organic Chemistry pass: OChem opens in full, every other section stays the free sample
+  const ou = passUntil(acct.pass && acct.pass.grants, 'ochem');
+  if (ou > now) return { plan: 'ochem', role: 'student', ent: ['ochem', 'free-account'], until: ou, sub: acct.id, portalId: null };
   return { plan: 'free', role: 'student', ent: ['free-account'], until: 0, sub: acct.id, portalId: null };
 }
 

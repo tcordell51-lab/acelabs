@@ -18,12 +18,13 @@ import { sameOrigin } from './ace-magic-request.mjs';
 export function planNow(a, now = Date.now()) {
   if (['coach', 'coaching'].includes(a.lastPlan)) return a.lastPlan;
   if (a.comp && (!a.comp.until || a.comp.until > now)) return 'comp';
-  if (passUntil(a.pass && a.pass.grants) > now) return 'pass';
-  return a.lastPlan === 'crash' ? 'crash' : 'free';
+  if (passUntil(a.pass && a.pass.grants, 'all') > now) return 'pass';
+  if (a.lastPlan === 'crash') return 'crash';
+  return passUntil(a.pass && a.pass.grants, 'ochem') > now ? 'ochem' : 'free';
 }
 
 function row(a) {
-  return { id: a.id, email: a.email, created: a.created, lastLogin: a.lastLogin, plan: planNow(a), passUntil: passUntil(a.pass && a.pass.grants), comp: a.comp || null, portalId: a.portalId || null };
+  return { id: a.id, email: a.email, created: a.created, lastLogin: a.lastLogin, plan: planNow(a), passUntil: passUntil(a.pass && a.pass.grants, 'all'), ochemUntil: passUntil(a.pass && a.pass.grants, 'ochem'), comp: a.comp || null, portalId: a.portalId || null };
 }
 
 export function missesFrom(state, attempts) {

@@ -36,7 +36,7 @@ const require = createRequire(import.meta.url);
 const W = require(path.join(ROOT, 'shared/ace-walkthrough.js'));
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const L = 'ABCDE', TODAY = '2026-11-20';
+const L = 'ABCDE', TODAY = process.env.REWRITE_DATE || '2026-11-20';
 const SECTION = opt('--section'), PRIVATE = opt('--private'), SIZE = Number(opt('--size') || 40);
 const NAMES = { qr: 'Quantitative Reasoning', ochem: 'Organic Chemistry', bio: 'Biology', rc: 'Reading Comprehension' };
 if (!NAMES[SECTION]) { console.error('--section qr | ochem | bio | rc'); process.exit(2); }
@@ -123,13 +123,29 @@ if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) =
       trickKind: trick.approved ? 'approved' : 'draft', trickCode: code, calc: r.calc || null, flag: r.flag || null, explain };
   });
 }
+// Class-clip hook (Thomas, 2026-11-23): every record carries clip { id, start, end }, null until a
+// class recording is cut for it. Filled from scripts/bank/clips-<section>.json when that file
+// exists (item id -> { id, start, end }, times "h:mm:ss"); a malformed entry is refused, never kept.
+// No media lives in the repo: id names a recording, the player fetches it through the gate.
+const CLIP_T = /^\d{1,2}:\d{2}:\d{2}$/;
+const secs = (t) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+const clipFile = path.join(ROOT, `scripts/bank/clips-${SECTION}.json`);
+const CLIPS = fs.existsSync(clipFile) ? (JSON.parse(fs.readFileSync(clipFile, 'utf8')).clips || {}) : {};
+function clipFor(id) {
+  const c = CLIPS[id];
+  if (!c) return { id: null, start: null, end: null };
+  if (typeof c.id !== 'string' || !/^[A-Za-z0-9._:-]{3,80}$/.test(c.id) || !CLIP_T.test(c.start || '') || !CLIP_T.test(c.end || '') || secs(c.end) <= secs(c.start)) {
+    refused.push(`${id}: bad clip entry in clips-${SECTION}.json`); return { id: null, start: null, end: null };
+  }
+  return { id: c.id, start: c.start, end: c.end };
+}
 const EXCL = (JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/bank/scope-exclusions.json'), 'utf8'))[SECTION]) || {};
 for (const [id, why] of Object.entries(EXCL)) if (done[id]) Object.assign(done[id], { status: 'excluded', flag: why });
-const records = set.items.map((it) => done[it.id] || { id: it.id, key: it.key, subtopic: it.sub, status: 'not-yet-rewritten', method: null, review: 'pending', explain: null });
+const records = set.items.map((it) => Object.assign(done[it.id] || { id: it.id, key: it.key, subtopic: it.sub, status: 'not-yet-rewritten', method: null, review: 'pending', explain: null }, { clip: clipFor(it.id) }));
 const count = (f) => records.filter(f).length;
 const summary = { bank: set.name, made: TODAY, items: records.length, rewritten: count((r) => r.status === 'rewritten'), excluded: count((r) => r.status === 'excluded'), notYet: count((r) => r.status === 'not-yet-rewritten'),
   trick: { approved: count((r) => r.trickKind === 'approved'), draft: count((r) => r.trickKind === 'draft') },
-  calc: count((r) => r.calc), flagged: count((r) => r.flag), refused: refused.length };
+  calc: count((r) => r.calc), flagged: count((r) => r.flag), clips: count((r) => r.clip && r.clip.id), refused: refused.length };
 fs.writeFileSync(set.sidecar, JSON.stringify({ format: 2, note: 'Explanation-standard rewrites in new wording (docs/EXPLANATION-STANDARD.md). Sidecar only: the bank is unchanged. Every record is review pending. status excluded (DAT scope rule): the item stays in the bank but must not be served to students; the reason is in flag.', summary, records }, null, 1) + '\n');
 console.log(JSON.stringify(summary));
 refused.forEach((x) => console.log('REFUSED ' + x));

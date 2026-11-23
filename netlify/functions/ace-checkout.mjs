@@ -1,6 +1,10 @@
-// POST /.netlify/functions/ace-checkout   (X-Ace-Session header)          -> { ok, url }
-//   Starts Stripe Checkout for the Ace Labs pass ($249 once, 90 days, no auto-renew), for the
-//   signed-in email account. Refuses (503) when the Stripe price is not that exact one-time price.
+// POST /.netlify/functions/ace-checkout   (X-Ace-Session header)   Body: { plan } -> { ok, url }
+//   Starts Stripe Checkout for the signed-in email account. plan (default 'all'):
+//     all      the full pass, $249 once, 90 days, no auto-renew
+//     ochem    the Organic Chemistry pass, $99 once, 90 days
+//     upgrade  $150, only while an Organic Chemistry pass is active: the full pass for 90 days
+//   Only a plan offersFor() allows right now is sold (409 otherwise). Refuses (503) when that
+//   plan's Stripe price is not the exact one-time amount (9900, 15000 or 24900 cents).
 // POST /.netlify/functions/ace-checkout?confirm=1   Body: { session_id }  -> a fresh session
 //   Where Stripe sends the buyer back (/account/?paid=cs_...). Confirms that Checkout Session with
 //   Stripe, checks it is this account's, records the pass (same record the webhook writes, once)
@@ -8,8 +12,8 @@
 //
 // Test mode only unless ACE_LABS_STRIPE_ALLOW_LIVE=yes. See netlify/lib/ace-stripe.mjs.
 import { json, accountsEnabled, sessionFromRequest } from '../lib/ace-token.mjs';
-import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, passPriceCents, siteUrl } from '../lib/ace-accounts.mjs';
-import { stripeProblem, passPriceProblem, createCheckout, retrieveCheckout, isPaidPass } from '../lib/ace-stripe.mjs';
+import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, planCents, offersFor, isPlan, siteUrl } from '../lib/ace-accounts.mjs';
+import { stripeProblem, passPriceProblem, createCheckout, retrieveCheckout, isPaidPass, paidKind } from '../lib/ace-stripe.mjs';
 import { sameOrigin } from './ace-magic-request.mjs';
 import { accountView } from './ace-account.mjs';
 
@@ -20,31 +24,39 @@ export async function handleCheckout(req, { env = process.env, kv, lookups, fetc
   const s = await sessionFromRequest(req, env, { now: Math.floor(now / 1000), headerOnly: true });
   if (!s) return json(401, { ok: false, error: 'sign_in_required' });
   if (s.src !== 'email') return json(409, { ok: false, error: 'portal_account' });   // portal students already have everything
-  const problem = stripeProblem(env);
-  if (problem) return json(503, { ok: false, error: problem });
+  let body; try { body = JSON.parse((await req.text()).slice(0, 2048) || '{}'); } catch { return json(400, { ok: false, error: 'bad_json' }); }
+  const confirming = !!new URL(req.url).searchParams.get('confirm');
+  const plan = confirming ? 'all' : (body.plan == null ? 'all' : String(body.plan));
+  if (!isPlan(plan)) return json(400, { ok: false, error: 'unknown_plan' });
+  const problem = stripeProblem(env, plan);
+  // confirming reads a Checkout Session of any plan: only the key matters there, not a price id
+  if (problem && !(confirming && problem === 'price_not_configured')) return json(503, { ok: false, error: problem });
   const store = kv || await defaultKv();
   const acct = await accountById(store, s.acct);
   if (!acct) return json(401, { ok: false, error: 'no_account' });
 
-  if (new URL(req.url).searchParams.get('confirm')) {
-    let body; try { body = JSON.parse((await req.text()).slice(0, 2048) || '{}'); } catch { return json(400, { ok: false, error: 'bad_json' }); }
+  if (confirming) {
     let cs;
     try { cs = await retrieveCheckout(env, fetchImpl, String(body.session_id || '')); } catch (e) { return json(e.status === 400 ? 400 : 502, { ok: false, error: e.status === 400 ? 'bad_session' : 'stripe' }); }
     if (!isPaidPass(cs)) return json(402, { ok: false, error: 'not_paid' });
     const owner = cs.client_reference_id || (cs.metadata && cs.metadata.acelabs_account);
     if (owner !== acct.id) return json(403, { ok: false, error: 'not_yours' });
+    const kind = paidKind(cs);
+    if (!kind) return json(402, { ok: false, error: 'not_paid' });
     const days = Number(cs.metadata && cs.metadata.days) || passDays(env);
-    await grantPass(store, acct, { cs: cs.id, pi: typeof cs.payment_intent === 'string' ? cs.payment_intent : '', days, at: (cs.created ? cs.created * 1000 : now), amount: cs.amount_total || 0, currency: cs.currency || 'usd', livemode: cs.livemode });
+    await grantPass(store, acct, { cs: cs.id, pi: typeof cs.payment_intent === 'string' ? cs.payment_intent : '', days, at: (cs.created ? cs.created * 1000 : now), amount: cs.amount_total || 0, currency: cs.currency || 'usd', livemode: cs.livemode, kind });
     const access = await resolveAccess(acct, env, { now, lookups });
     const m = await mintAccountSession(acct, access, env, Math.floor(now / 1000));
     return json(200, { ...sessionBody(m), account: accountView(acct, access) }, { 'Set-Cookie': m.cookie });
   }
 
   const access = await resolveAccess(acct, env, { now, lookups });
-  if (['coach', 'coaching'].includes(access.plan) || (access.plan === 'comp' && !access.until)) return json(409, { ok: false, error: 'already_included', plan: access.plan });
-  const priceProblem = await passPriceProblem(env, fetchImpl, passPriceCents(env));
+  const offers = offersFor(access);
+  if (!offers.length) return json(409, { ok: false, error: 'already_included', plan: access.plan });
+  if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_ochem_pass' : access.plan === 'ochem' ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
+  const priceProblem = await passPriceProblem(env, fetchImpl, planCents(env, plan), plan);
   if (priceProblem) return json(503, { ok: false, error: priceProblem });
-  const out = await createCheckout(env, fetchImpl, { accountId: acct.id, email: acct.email, site: siteUrl(env, req), days: passDays(env) });
+  const out = await createCheckout(env, fetchImpl, { accountId: acct.id, email: acct.email, site: siteUrl(env, req), days: passDays(env), plan });
   return json(200, { ok: true, url: out.url });
 }
 

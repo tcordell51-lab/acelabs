@@ -107,12 +107,14 @@ const COACHING = { 'coaching.student@example.com': 'S35', 'paused.student@exampl
 const lookups = { student: async (e) => (COACHING[e] ? { portalId: COACHING[e] } : null), crash: async () => null };
 // nothing a coaching student sees may talk about money
 const MONEY = /\$|\bpay|price|buy|purchase|checkout|refund|charge|cost|subscription/i;
+const PRICE_CENTS = { price_LOCAL: 24900, price_OCHEM: 9900, price_UPGRADE: 15000 };
 const stripeFetch = async (url, init = {}) => {
-  if (String(url).includes('/v1/prices/')) return new Response(JSON.stringify({ object: 'price', id: 'price_LOCAL', active: true, type: 'one_time', recurring: null, currency: 'usd', unit_amount: 24900 }), { status: 200 });
+  const pm = /\/v1\/prices\/([^/?]+)$/.exec(String(url));
+  if (pm) return new Response(JSON.stringify({ object: 'price', id: pm[1], active: true, type: 'one_time', recurring: null, currency: 'usd', unit_amount: PRICE_CENTS[pm[1]] }), { status: 200 });
   if ((init.method || 'GET') === 'POST') {
     const form = new URLSearchParams(init.body); const id = 'cs_test_E2E' + crypto.randomBytes(4).toString('hex');
     stripeSessions[id] = { object: 'checkout.session', id, mode: 'payment', status: 'complete', payment_status: 'paid', client_reference_id: form.get('client_reference_id'), customer_email: form.get('customer_email'),
-      metadata: { product: form.get('metadata[product]'), acelabs_account: form.get('metadata[acelabs_account]'), days: form.get('metadata[days]') }, payment_intent: 'pi_' + id, amount_total: 24900, currency: 'usd', livemode: false, created: Math.floor(Date.now() / 1000), success: form.get('success_url') };
+      metadata: { product: form.get('metadata[product]'), acelabs_account: form.get('metadata[acelabs_account]'), days: form.get('metadata[days]'), kind: form.get('metadata[kind]'), scope: form.get('metadata[scope]') }, payment_intent: 'pi_' + id, amount_total: PRICE_CENTS[form.get('line_items[0][price]')], currency: 'usd', livemode: false, created: Math.floor(Date.now() / 1000), success: form.get('success_url') };
     return new Response(JSON.stringify({ id, url: 'https://checkout.stripe.com/c/pay/' + id }), { status: 200 });
   }
   const id = String(url).split('/').pop();
@@ -121,7 +123,7 @@ const stripeFetch = async (url, init = {}) => {
 
 let base = '';
 const env = () => ({ ACE_LABS_SIGN_IN: 'on', ACE_LABS_ACCOUNTS: 'on', ACE_LABS_HANDOFF_SECRET: secret, AIRTABLE_PAT: 'local-only', ACE_LABS_SITE_URL: base, ACE_LABS_COACH_EMAILS: 'coach@example.com',
-  STRIPE_SECRET_KEY: 'sk_test_local', ACE_LABS_PASS_PRICE_ID: 'price_LOCAL', STRIPE_WEBHOOK_SECRET: whsec, ACE_LABS_PASS_PRICE_LABEL: '$249', ACE_LABS_PASS_DAYS: '90' });
+  STRIPE_SECRET_KEY: 'sk_test_local', ACE_LABS_PASS_PRICE_ID: 'price_LOCAL', ACE_LABS_OCHEM_PRICE_ID: 'price_OCHEM', ACE_LABS_UPGRADE_PRICE_ID: 'price_UPGRADE', STRIPE_WEBHOOK_SECRET: whsec, ACE_LABS_PASS_PRICE_LABEL: '$249', ACE_LABS_PASS_DAYS: '90' });
 const server = http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   try {
@@ -260,8 +262,10 @@ try {
   await A.page.goto(`${base}/tools/mock/full.html`, { waitUntil: 'load' });
   assert.equal(new URL(A.page.url()).pathname, '/pass/');
   await A.page.waitForSelector('#s-pass:not([hidden])');
-  assert.equal(await A.page.textContent('#price'), '$249');
-  assert.equal(await A.page.textContent('#terms'), '90 days of full access. One payment, no subscription. It does not renew.');
+  assert.equal(await A.page.textContent('#p-all'), '$249');
+  assert.equal(await A.page.textContent('#p-ochem'), '$99');
+  assert.equal(await A.page.textContent('#t-all'), '90 days. One payment. It does not renew.');
+  assert.equal(await A.page.locator('#s-pass .card.plan').count(), 2, 'two options only');
   await check(A.page, 'paywall'); await shot(A.page, '05-paywall-390');
   const st402 = await A.page.evaluate(() => fetch('/shared/dat-mock-tests.js', { credentials: 'same-origin' }).then((r) => r.status));
   assert.equal(st402, 402);
@@ -285,8 +289,9 @@ try {
   ok('a second phone signs in by its own link and shows the same miss in Repair', 'server copy, not this browser');
 
   // 5. buy the pass: checkout -> Stripe (stub) -> webhook -> back to the account page
-  await A.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await A.page.waitForSelector('#buy:not([hidden])');
-  await Promise.all([A.page.waitForURL(/checkout\.stripe\.com/), A.page.click('#buy')]);
+  await A.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await A.page.waitForSelector('#buy-all:not([hidden])');
+  await shot(A.page, '05b-pass-two-options-390');
+  await Promise.all([A.page.waitForURL(/checkout\.stripe\.com/), A.page.click('#buy-all')]);
   const csId = new URL(A.page.url()).pathname.split('/').pop();
   const cs = stripeSessions[csId];
   assert.ok(cs && cs.client_reference_id === s1.sub && cs.metadata.product === 'acelabs-pass');
@@ -347,6 +352,37 @@ try {
   await T2.context.close();
 
   // a student cannot open the coach page
+  // 6. the Organic Chemistry pass: $99 opens OChem only; then "$150 to unlock everything"
+  for (const w of [390, 360]) {
+    const O = await phone(w);
+    await (await emailSignIn(O.page, `organic${w}@example.com`, '/pass/')).verify();
+    await O.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await O.page.waitForSelector('#buy-ochem:not([hidden])');
+    await check(O.page, 'pass, two options'); await shot(O.page, `14-pass-two-options-${w}`);
+    await Promise.all([O.page.waitForURL(/checkout\.stripe\.com/), O.page.click('#buy-ochem')]);
+    const oid = new URL(O.page.url()).pathname.split('/').pop(); const ocs = stripeSessions[oid];
+    assert.equal(ocs.metadata.kind, 'ochem'); assert.equal(ocs.amount_total, 9900);
+    await O.page.goto(ocs.success.replace('{CHECKOUT_SESSION_ID}', oid), { waitUntil: 'load' });
+    await O.page.waitForSelector('#paid:not([hidden])', { timeout: 20000 });
+    assert.equal(await O.page.textContent('#a-plan'), 'Organic Chemistry pass');
+    const oc = await O.page.evaluate(() => fetch('/data/ochem.json', { credentials: 'same-origin' }).then((r) => r.json()));
+    assert.ok(!oc.sample && oc.items.length > 10, 'the full OChem bank');
+    const bio = await O.page.evaluate(() => fetch('/data/bio.json', { credentials: 'same-origin' }).then((r) => r.json()));
+    assert.equal(bio.sample, true, 'Biology stays the sample');
+    assert.equal(await O.page.evaluate(() => fetch('/shared/dat-mock-tests.js', { credentials: 'same-origin' }).then((r) => r.status)), 402);
+    await O.page.goto(`${base}/pass/`, { waitUntil: 'load' }); await O.page.waitForSelector('#s-up:not([hidden])');
+    assert.match(await O.page.textContent('#buy-up'), /^\$150 to unlock everything$/);
+    await check(O.page, 'pass, upgrade'); await shot(O.page, `15-pass-upgrade-${w}`);
+    await Promise.all([O.page.waitForURL(/checkout\.stripe\.com/), O.page.click('#buy-up')]);
+    const uid = new URL(O.page.url()).pathname.split('/').pop();
+    assert.equal(stripeSessions[uid].metadata.kind, 'upgrade'); assert.equal(stripeSessions[uid].amount_total, 15000);
+    await O.page.goto(stripeSessions[uid].success.replace('{CHECKOUT_SESSION_ID}', uid), { waitUntil: 'load' });
+    await O.page.waitForSelector('#paid:not([hidden])', { timeout: 20000 });
+    assert.equal(await O.page.textContent('#a-plan'), 'Ace Labs pass');
+    assert.equal(await O.page.evaluate(() => fetch('/shared/dat-mock-tests.js', { credentials: 'same-origin' }).then((r) => r.status)), 200);
+    await O.context.close();
+  }
+  ok('the Organic Chemistry pass opens OChem only, and the $150 upgrade opens everything', '390 and 360');
+
   const D = await phone(360);
   await (await emailSignIn(D.page, 'nosy@example.com', '/')).verify();
   await D.page.goto(`${base}/coach/accounts/`, { waitUntil: 'load' });

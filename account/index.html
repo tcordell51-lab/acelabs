@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
-<link rel="stylesheet" href="/sign-in/ace-account.css?v=1">
+<link rel="stylesheet" href="/sign-in/ace-account.css?v=2">
 </head>
 <body>
 <main>
@@ -62,14 +62,15 @@
   function $(id) { return document.getElementById(id); }
   function show(id) { ['s-wait', 's-off', 's-out', 's-portal', 's-acct'].forEach(function (x) { $(x).hidden = x !== id; }); }
   function day(ms) { return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
-  var PLAN = { free: 'Free account', pass: 'Ace Labs pass', coaching: 'Included with your coaching', crash: 'Included with your crash course', comp: 'Full access from AceTheDAT', coach: 'Coach' };
+  var PLAN = { free: 'Free account', pass: 'Ace Labs pass', ochem: 'Organic Chemistry pass', coaching: 'Included with your coaching', crash: 'Included with your crash course', comp: 'Full access from AceTheDAT', coach: 'Coach' };
 
   function draw(a) {
     $('a-email').textContent = a.email;
     $('a-plan').textContent = PLAN[a.plan] || 'Free account';
     $('row-until').hidden = !a.until;
     if (a.until) $('a-until').textContent = day(a.until);
-    $('get').hidden = a.plan !== 'free';
+    $('get').hidden = a.plan !== 'free' && a.plan !== 'ochem';
+    if (a.plan === 'ochem') $('get').textContent = 'Unlock everything';
     $('study').className = a.plan === 'free' ? 'btn alt' : 'btn';
     $('coach').hidden = a.plan !== 'coach';
     show('s-acct');
@@ -93,7 +94,7 @@
       S.confirm(paid).then(function (r) {
         if (r && r.ok && r.account) {
           draw(r.account);
-          $('paid').textContent = 'Thank you. Your pass is active' + (r.account.until ? ' until ' + day(r.account.until) : '') + '.';
+          $('paid').textContent = 'Thank you. Your ' + (r.account.plan === 'ochem' ? 'Organic Chemistry pass' : 'pass') + ' is active' + (r.account.until ? ' until ' + day(r.account.until) : '') + '.';
           $('paid-refund').hidden = false;
           $('paid').hidden = false;
         } else {

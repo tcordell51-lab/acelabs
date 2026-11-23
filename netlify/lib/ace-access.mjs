@@ -77,13 +77,30 @@ export const FREE_FORMS = Object.freeze({
 });
 
 /**
- * Entitlement scopes. A portal sign-in carries 'all'. A later pass (crash course buyers)
- * can carry a narrower scope: add it here as scope -> list of path prefixes it opens,
- * and mint the pass with ent: ['<scope>']. Nothing else has to change.
+ * Entitlement scopes. A portal sign-in, a coaching student, a crash course buyer and the full
+ * pass carry 'all'. A per-subject pass carries its subject scope: scope -> the path prefixes it
+ * opens. A prefix that ends in '/' also opens the bare folder address ('/oc/' opens '/oc').
+ *
+ * 'ochem' (Thomas, 2026-11-23): the Organic Chemistry pass, $99 for 90 days. It opens every
+ * OChem bank and tool and nothing else. The free 10-question OChem sample stays free for
+ * everyone (FREE_FILES), so it is not listed here.
  */
 export const SCOPES = Object.freeze({
-  // example, not issued yet:  'crash-qr': ['/qr/', '/tools/qr/', '/data/qr-climb.json'],
+  ochem: Object.freeze([
+    '/oc/',                       // the OChem hub, the 3D viewer, the daily run
+    '/tools/ochem/',              // the OChem engine and its labs (tree, summit, decide, roots, v2, wheel, bank)
+    '/tools/organic/',            // OChem Retold
+    '/data/ochem.json',           // the OChem practice bank
+    '/data/oc-3d.json',           // 3D molecule data
+    '/shared/ochem-bank.js',      // the engine's bank
+    '/shared/ochem-ledger.js',
+    '/games/ochem-bank-1000.js',  // Summit, Tree and the OChem game bank
+    '/games/play.html',           // the game shell; other subjects' banks stay locked on their own
+  ]),
 });
+
+/** The bank sections a scope opens in the private-bank functions (ace-bank-pool). */
+export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']) });
 
 const MEDIA = /\.(css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|wav|ogg|mp4|webm|vtt)$/i;
 
@@ -144,7 +161,21 @@ export function entitled(session, pathname, now) {
   const ent = effectiveEnt(session, now);
   if (ent.includes('all')) return true;
   const p = normalize(pathname).toLowerCase();
-  return ent.some((scope) => (SCOPES[scope] || []).some((pre) => p.startsWith(pre)));
+  return ent.some((scope) => (SCOPES[scope] || []).some((pre) => p.startsWith(pre) || (pre.endsWith('/') && p === pre.slice(0, -1))));
+}
+
+/** The subject scopes (like 'ochem') this session carries right now, without 'all' or 'free-account'. */
+export function subjectScopes(session, now) {
+  return effectiveEnt(session, now).filter((x) => Object.prototype.hasOwnProperty.call(SCOPES, x));
+}
+
+/** Private-bank sections this session may practice from: every section for 'all', the scope's own otherwise. */
+export function bankSections(session, all, now) {
+  const ent = effectiveEnt(session, now);
+  if (ent.includes('all')) return all.slice();
+  const open = new Set();
+  for (const sc of ent) for (const b of (SCOPE_SECTIONS[sc] || [])) open.add(b);
+  return all.filter((b) => open.has(b));
 }
 
 /** A same-site path to come back to after sign-in, or '/' when it is not one. */
