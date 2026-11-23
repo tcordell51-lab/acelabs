@@ -237,11 +237,13 @@
     return post('ace-checkout', { session_id: sessionId }, '?confirm=1').then(function (res) { if (res.ok && res.token) keep(res); return res; });
   }
   var FULL = ['pass', 'comp', 'coaching', 'coach', 'crash'];
-  /* A subject pass (plan 'ochem'): that one section opens in full, the rest stay the sample. */
+  /* A subject pass (plan 'ochem' or 'gchem'): that section opens in full, the rest stay the sample.
+     s.scopes lists every subject the session opens (newer sessions); s.plan names one. */
   function hasScope(s, scope) {
     s = s || current(); if (!s) return false;
     if (full(s)) return true;
-    return s.src === 'email' && s.plan === scope && (!s.until || s.until * 1000 > Date.now());
+    var mine = s.plan === scope || (Array.isArray(s.scopes) && s.scopes.indexOf(scope) >= 0);
+    return s.src === 'email' && mine && (!s.until || s.until * 1000 > Date.now());
   }
   /* Does this session open everything right now? A portal sign-in always does. */
   function full(s) {
@@ -287,6 +289,7 @@
   function sampleBanner(s) {
     if (!s || s.src !== 'email' || full(s) || !SAMPLE_PAGES.test(location.pathname) || document.getElementById('ace-sample')) return;
     if (hasScope(s, 'ochem') && /^\/oc(\/|$)/.test(location.pathname)) return;   // the Organic Chemistry pass opens all of OChem
+    if (hasScope(s, 'gchem') && /^\/gc(\/|$)/.test(location.pathname)) return;   // the General Chemistry pass opens the Gen Chem bank
     var bar = document.createElement('div'); bar.id = 'ace-sample'; bar.setAttribute('role', 'note');
     bar.style.cssText = 'background:#1f4d3a;color:#fff;font:500 16px/1.45 "DM Sans",system-ui,sans-serif;padding:10px 16px;text-align:center';
     bar.appendChild(document.createTextNode('Free account: a sample of 10 questions in this section. '));

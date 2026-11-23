@@ -20,11 +20,12 @@ export function planNow(a, now = Date.now()) {
   if (a.comp && (!a.comp.until || a.comp.until > now)) return 'comp';
   if (passUntil(a.pass && a.pass.grants, 'all') > now) return 'pass';
   if (a.lastPlan === 'crash') return 'crash';
-  return passUntil(a.pass && a.pass.grants, 'ochem') > now ? 'ochem' : 'free';
+  const subj = ['ochem', 'gchem'].map((sc) => [sc, passUntil(a.pass && a.pass.grants, sc)]).filter((x) => x[1] > now).sort((x, y) => y[1] - x[1]);
+  return subj.length ? subj[0][0] : 'free';
 }
 
 function row(a) {
-  return { id: a.id, email: a.email, created: a.created, lastLogin: a.lastLogin, plan: planNow(a), passUntil: passUntil(a.pass && a.pass.grants, 'all'), ochemUntil: passUntil(a.pass && a.pass.grants, 'ochem'), comp: a.comp || null, portalId: a.portalId || null };
+  return { id: a.id, email: a.email, created: a.created, lastLogin: a.lastLogin, plan: planNow(a), passUntil: passUntil(a.pass && a.pass.grants, 'all'), ochemUntil: passUntil(a.pass && a.pass.grants, 'ochem'), gchemUntil: passUntil(a.pass && a.pass.grants, 'gchem'), comp: a.comp || null, portalId: a.portalId || null };
 }
 
 export function missesFrom(state, attempts) {

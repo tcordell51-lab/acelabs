@@ -12,7 +12,7 @@ export function accountsInfo(env) {
   if (!accountsEnabled(env)) return { accounts: false };
   const days = passDays(env);
   return { accounts: true, pass: { price: passPriceLabel(env), days },
-    plans: { ochem: { price: PLANS.ochem.label, days }, all: { price: passPriceLabel(env), days }, upgrade: { price: PLANS.upgrade.label, days } } };
+    plans: { ochem: { price: PLANS.ochem.label, days }, gchem: { price: PLANS.gchem.label, days }, all: { price: passPriceLabel(env), days }, upgrade: { price: PLANS.upgrade.label, days } } };
 }
 
 export const DEFAULT_PORTAL = 'https://acethedat-portal.netlify.app';

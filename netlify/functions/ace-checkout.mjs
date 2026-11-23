@@ -2,7 +2,8 @@
 //   Starts Stripe Checkout for the signed-in email account. plan (default 'all'):
 //     all      the full pass, $249 once, 90 days, no auto-renew
 //     ochem    the Organic Chemistry pass, $99 once, 90 days
-//     upgrade  $150, only while an Organic Chemistry pass is active: the full pass for 90 days
+//     gchem    the General Chemistry pass, $99 once, 90 days
+//     upgrade  $150, only while a subject pass (ochem or gchem) is active: the full pass for 90 days
 //   Only a plan offersFor() allows right now is sold (409 otherwise). Refuses (503) when that
 //   plan's Stripe price is not the exact one-time amount (9900, 15000 or 24900 cents).
 // POST /.netlify/functions/ace-checkout?confirm=1   Body: { session_id }  -> a fresh session
@@ -12,7 +13,7 @@
 //
 // Test mode only unless ACE_LABS_STRIPE_ALLOW_LIVE=yes. See netlify/lib/ace-stripe.mjs.
 import { json, accountsEnabled, sessionFromRequest } from '../lib/ace-token.mjs';
-import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, planCents, offersFor, isPlan, siteUrl } from '../lib/ace-accounts.mjs';
+import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, planCents, offersFor, isPlan, siteUrl, SUBJECTS } from '../lib/ace-accounts.mjs';
 import { stripeProblem, passPriceProblem, createCheckout, retrieveCheckout, isPaidPass, paidKind } from '../lib/ace-stripe.mjs';
 import { sameOrigin } from './ace-magic-request.mjs';
 import { accountView } from './ace-account.mjs';
@@ -53,7 +54,7 @@ export async function handleCheckout(req, { env = process.env, kv, lookups, fetc
   const access = await resolveAccess(acct, env, { now, lookups });
   const offers = offersFor(access);
   if (!offers.length) return json(409, { ok: false, error: 'already_included', plan: access.plan });
-  if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_ochem_pass' : access.plan === 'ochem' ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
+  if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_subject_pass' : SUBJECTS.includes(access.plan) ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
   const priceProblem = await passPriceProblem(env, fetchImpl, planCents(env, plan), plan);
   if (priceProblem) return json(503, { ok: false, error: priceProblem });
   const out = await createCheckout(env, fetchImpl, { accountId: acct.id, email: acct.email, site: siteUrl(env, req), days: passDays(env), plan });

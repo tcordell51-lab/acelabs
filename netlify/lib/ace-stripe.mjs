@@ -42,8 +42,8 @@ export function signStripePayload(raw, secret, t = Math.floor(Date.now() / 1000)
   return `t=${t},v1=${crypto.createHmac('sha256', secret).update(`${t}.${raw}`, 'utf8').digest('hex')}`;
 }
 
-const PRICE_ENV = { all: 'ACE_LABS_PASS_PRICE_ID', ochem: 'ACE_LABS_OCHEM_PRICE_ID', upgrade: 'ACE_LABS_UPGRADE_PRICE_ID' };
-/** The configured Stripe price id for a plan (all, ochem, upgrade). */
+const PRICE_ENV = { all: 'ACE_LABS_PASS_PRICE_ID', ochem: 'ACE_LABS_OCHEM_PRICE_ID', gchem: 'ACE_LABS_GCHEM_PRICE_ID', upgrade: 'ACE_LABS_UPGRADE_PRICE_ID' };
+/** The configured Stripe price id for a plan (all, ochem, gchem, upgrade). */
 export function priceIdFor(env, plan = 'all') { return String((env && env[PRICE_ENV[plan] || PRICE_ENV.all]) || ''); }
 
 /** Why Stripe is not usable right now for this plan, or '' when it is. */
@@ -83,10 +83,10 @@ export async function passPriceProblem(env, fetchImpl, expectedCents, plan = 'al
   return '';
 }
 
-const WHAT = { all: 'full access to everything in Ace Labs', ochem: 'full access to Organic Chemistry', upgrade: 'full access to everything in Ace Labs' };
-/** One Checkout Session for one account. One-time payment, no subscription, no auto-renew. plan: all | ochem | upgrade. */
+const WHAT = { all: 'full access to everything in Ace Labs', ochem: 'full access to Organic Chemistry', gchem: 'full access to General Chemistry', upgrade: 'full access to everything in Ace Labs' };
+/** One Checkout Session for one account. One-time payment, no subscription, no auto-renew. plan: all | ochem | gchem | upgrade. */
 export async function createCheckout(env, fetchImpl, { accountId, email, site, days, plan = 'all' }) {
-  const scope = plan === 'ochem' ? 'ochem' : 'all';
+  const scope = plan === 'ochem' || plan === 'gchem' ? plan : 'all';
   const form = {
     mode: 'payment',
     'line_items[0][price]': priceIdFor(env, plan),
@@ -115,11 +115,11 @@ export async function retrieveCheckout(env, fetchImpl, id) {
   return stripe(env, fetchImpl, `/checkout/sessions/${id}`);
 }
 
-/** What a paid pass session bought: 'all', 'ochem' or 'upgrade'. A session made before per-subject passes has no kind: 'all'. */
+/** What a paid pass session bought: 'all', 'ochem', 'gchem' or 'upgrade'. A session made before per-subject passes has no kind: 'all'. */
 export function paidKind(s) {
   const k = s && s.metadata && s.metadata.kind;
   if (!k) return 'all';
-  return ['all', 'ochem', 'upgrade'].includes(k) ? k : null;
+  return ['all', 'ochem', 'gchem', 'upgrade'].includes(k) ? k : null;
 }
 
 /** A Checkout Session that pays for the Ace Labs pass and is paid. */

@@ -41,13 +41,13 @@
     <section class="aui-stack" aria-labelledby="m-title">
       <h2 class="aui-h2" id="m-title">Learn and explore</h2>
       <div class="aui-grid">
-        <a class="aui-card aui-card--flat" href="/tools/gchem/"><h3 class="aui-h3">Gen Chem, Retold</h3><p class="aui-small">The course: fourteen nights, each with checks.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gchem/" data-full-pass><h3 class="aui-h3">Gen Chem, Retold</h3><p class="aui-small">The course: fourteen nights, each with checks.</p></a>
         <a class="aui-card aui-card--flat" href="/gc/guacamole/"><h3 class="aui-h3">GuacaMOLE</h3><p class="aui-small">Moles are the pit: grams, particles and liters all go through it.</p></a>
-        <a class="aui-card aui-card--flat" href="/tools/gc/"><h3 class="aui-h3">Skill lessons</h3><p class="aui-small">Worked examples and faded practice for each skill.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/" data-full-pass><h3 class="aui-h3">Skill lessons</h3><p class="aui-small">Worked examples and faded practice for each skill.</p></a>
         <a class="aui-card aui-card--flat" href="/tools/gc/trends.html"><h3 class="aui-h3">Periodic trends</h3><p class="aui-small">Every trend on one table.</p></a>
         <a class="aui-card aui-card--flat" href="/tools/gc/lewis-sandbox.html"><h3 class="aui-h3">Lewis sandbox</h3><p class="aui-small">Build the structure, then the shape.</p></a>
-        <a class="aui-card aui-card--flat" href="/tools/gc/recognition-lab.html"><h3 class="aui-h3">Recognition lab</h3><p class="aui-small">Read curves, diagrams and graphs at a glance.</p></a>
-        <a class="aui-card aui-card--flat" href="/tools/gc/traps.html"><h3 class="aui-h3">Trap library</h3><p class="aui-small">The mistake behind each wrong choice.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/recognition-lab.html" data-full-pass><h3 class="aui-h3">Recognition lab</h3><p class="aui-small">Read curves, diagrams and graphs at a glance.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/traps.html" data-full-pass><h3 class="aui-h3">Trap library</h3><p class="aui-small">The mistake behind each wrong choice.</p></a>
       </div>
     </section>
   </div>
@@ -74,5 +74,20 @@ AceHub.init({ section: 'gchem', name: 'Gen Chem', bank: '/data/gchem.json', home
   lede: function (count, topics) { return count + ' questions across TOPICS topics. Every question has five choices and a worked reason.'.replace('TOPICS', topics); } });
 </script>
 <script src="/shared/ace-tabs.js?v=3" defer></script>
+<script>
+/* The General Chemistry pass opens the audited core (this bank, GuacaMOLE, VSEPR, trends, Lewis).
+   Gen Chem tools whose question banks are not audited yet stay in the full pass: say so on the card
+   instead of letting a Gen Chem pass holder find out on the upgrade page. */
+function fullPassTags() {
+  var S = window.AceSession, s = S && S.current && S.current();
+  if (!s || s.src !== 'email' || (S.full && S.full(s))) return;
+  var cards = document.querySelectorAll('[data-full-pass]');
+  for (var i = 0; i < cards.length; i++) {
+    var p = document.createElement('p'); p.className = 'aui-small'; p.style.fontWeight = '700';
+    p.textContent = 'In the full pass'; cards[i].appendChild(p);
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fullPassTags); else fullPassTags();
+</script>
 </body>
 </html>

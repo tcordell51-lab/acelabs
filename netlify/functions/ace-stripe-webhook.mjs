@@ -9,8 +9,8 @@
 //   checkout.session.completed, checkout.session.async_payment_succeeded   grant (once per session)
 //   charge.refunded (fully refunded only)                                   revoke that grant
 // A grant opens the scope its Checkout Session bought (metadata.kind): 'ochem' opens Organic
-// Chemistry only, 'all' and 'upgrade' open everything. A refund takes back only that grant's scope:
-// refunding an upgrade leaves the Organic Chemistry pass it upgraded.
+// Chemistry only, 'gchem' General Chemistry only, 'all' and 'upgrade' open everything. A refund takes back only that grant's scope:
+// refunding an upgrade leaves the subject pass it upgraded.
 // Anything else, and any Checkout Session that is not tagged metadata.product=acelabs-pass
 // (crash course and coaching links share the Stripe account), answers 200 and is ignored.
 //
@@ -33,7 +33,7 @@ export async function handleWebhook(req, { env = process.env, kv, now = Date.now
 
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     if (!isPaidPass(obj)) return json(200, { ok: true, ignored: 'not_a_paid_pass' });
-    const kind = paidKind(obj);   // all, ochem (Organic Chemistry only) or upgrade (everything)
+    const kind = paidKind(obj);   // all, ochem or gchem (that subject only) or upgrade (everything)
     if (!kind) return json(200, { ok: true, ignored: 'unknown_kind' });
     let acct = await accountById(store, obj.client_reference_id || (obj.metadata && obj.metadata.acelabs_account));
     const email = (obj.customer_details && obj.customer_details.email) || obj.customer_email || '';

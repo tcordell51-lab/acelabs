@@ -84,6 +84,15 @@ export const FREE_FORMS = Object.freeze({
  * 'ochem' (Thomas, 2026-11-23): the Organic Chemistry pass, $99 for 90 days. It opens every
  * OChem bank and tool and nothing else. The free 10-question OChem sample stays free for
  * everyone (FREE_FILES), so it is not listed here.
+ *
+ * 'gchem' (Thomas, 2026-11-23): the General Chemistry pass, $99 for 90 days. Polished core only:
+ * the Gen Chem hub and its audited public bank (data/gchem.json, after the dedupe and quarantine
+ * list in scripts/bank/gchem-served.json), the labs that carry no question bank of their own, and
+ * GuacaMOLE and the VSEPR lab (their questions are built in and already walked through). Gen Chem
+ * banks not yet audited stay closed to this scope until they are: the tools/gc skill-lesson bank
+ * (/tools/gc/ and its trap library and recognition lab), Gen Chem Retold's night checks
+ * (/tools/gchem/), games/gchem.json in the game shell (served without the dedupe list) and the
+ * private ace-bank-gchem (SCOPE_SECTIONS below). To open one after its audit, add its prefix here.
  */
 export const SCOPES = Object.freeze({
   ochem: Object.freeze([
@@ -97,10 +106,17 @@ export const SCOPES = Object.freeze({
     '/games/ochem-bank-1000.js',  // Summit, Tree and the OChem game bank
     '/games/play.html',           // the game shell; other subjects' banks stay locked on their own
   ]),
+  gchem: Object.freeze([
+    '/gc/',                                // the Gen Chem hub, GuacaMOLE, the VSEPR lab (galvanic is free)
+    '/data/gchem.json',                    // the audited public bank
+    '/tools/gc/trends',                    // periodic trends: trends.html and trends-data.json (no question bank)
+    '/tools/gc/lewis-',                    // Lewis sandbox: lewis-sandbox.html and lewis-molecules.json (no question bank)
+  ]),
 });
 
 /** The bank sections a scope opens in the private-bank functions (ace-bank-pool). */
-export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']) });
+// gchem opens no private section: ace-bank-gchem stays hidden from the Gen Chem pass until audited.
+export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']), gchem: Object.freeze([]) });
 
 const MEDIA = /\.(css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|wav|ogg|mp4|webm|vtt)$/i;
 
