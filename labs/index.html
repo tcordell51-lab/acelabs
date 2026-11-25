@@ -110,7 +110,8 @@
   function clean(u) { var m = /^\/tools\/qr\/proposals\/(.+)$/.exec(u || ''); return m && QR_CLEAN[m[1]] ? QR_CLEAN[m[1]] : u; }
   var RAW = window.AceVisuals;
   var V = Object.create(RAW);
-  V.tools = RAW.tools.filter(function (t) { return !/tiktok/i.test(t.path || ''); }).map(function (t) { var c = Object.create(t); c.path = clean(t.path); return c; });
+  /* subtopic boards (Gen Chem cheat sheets and worked problems) live on /see/, not as Labs cards */
+  V.tools = RAW.tools.filter(function (t) { return !/tiktok/i.test(t.path || '') && !t.subtopic; }).map(function (t) { var c = Object.create(t); c.path = clean(t.path); return c; });
   V.sections = RAW.sections.map(function (x) { var c = Object.create(x); c.path = x.path.map(function (p) { return { step: p.step, title: p.title, href: clean(p.href) }; }); return c; });
   V.match = function (q) { var m = RAW.match(q); if (m && /tiktok/i.test(m.url || '')) return null; if (m) m.url = clean(m.url); return m; };
   var host = document.getElementById('lab-sections'), jump = document.getElementById('lab-jump');
