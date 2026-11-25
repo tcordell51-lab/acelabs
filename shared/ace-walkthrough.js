@@ -136,9 +136,9 @@
 
   /* ---------------- drawing ---------------- */
   var NS = 'http://www.w3.org/2000/svg';
-  var INK = { forest: '#1B3A2D', gold: '#B08A2E', red: '#b0503b', blue: '#3f5f86', green: '#2f7d4a', ink: '#16261E', muted: '#6b736d' };
-  var TXT = { forest: '#1B3A2D', gold: '#7c6113', red: '#9a3b2e', blue: '#34506f', green: '#226338', ink: '#16261E', muted: '#555e58' };
-  var FILL = { gold: 'rgba(201,168,76,.22)', green: 'rgba(47,125,74,.12)', blue: 'rgba(63,95,134,.14)', red: 'rgba(176,80,59,.12)', cream: '#FFFDF8', copper: 'rgba(197,106,60,.55)', metal: 'rgba(120,126,132,.45)', sol: 'rgba(127,182,214,.30)' };
+  var INK = { forest: '#1B3A2D', gold: '#B08A2E', red: '#b0503b', blue: '#3f5f86', green: '#2f7d4a', ink: '#16261E', muted: '#6b736d', skin: '#2f5a24', pit: '#4e2f14' };
+  var TXT = { forest: '#1B3A2D', gold: '#7c6113', red: '#9a3b2e', blue: '#34506f', green: '#226338', ink: '#16261E', muted: '#555e58', cream: '#fff6df' };
+  var FILL = { gold: 'rgba(201,168,76,.22)', green: 'rgba(47,125,74,.12)', blue: 'rgba(63,95,134,.14)', red: 'rgba(176,80,59,.12)', cream: '#FFFDF8', copper: 'rgba(197,106,60,.55)', metal: 'rgba(120,126,132,.45)', sol: 'rgba(127,182,214,.30)', flesh: '#d5e8a4', pit: '#8a5a2b' };  /* flesh and pit: the GuacaMOLE avocado */
   var reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function sv(tag, attrs) { var n = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { if (attrs[k] != null) n.setAttribute(k, attrs[k]); }); return n; }

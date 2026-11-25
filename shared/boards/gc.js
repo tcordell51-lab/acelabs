@@ -37,13 +37,13 @@
       step(4, t(336, 412, '÷ liters', { size: 24, c: 'green', a: 'e' }), t(386, 412, 'M × liters', { size: 24, c: 'green', a: 's' })),
       step(5, t(120, 130, 'A to B?', { size: 28, c: 'goldInk' }), t(120, 166, 'mole ratio', { size: 28, c: 'goldInk' }), arrow(196, 160, 316, 248, { c: 'gold', bend: -18 }))
     ),
-    predict: { q: 'You have grams of one compound and want particles of it. Which stop can you never skip?', choices: ['Moles', 'Liters', 'Molarity'], answer: 0, why: 'Every conversion crosses the mole. There is no direct bridge between the outer islands.' },
+    predict: { q: 'You have grams of one compound and want particles of it. Which stop can you never skip?', choices: ['Moles', 'Liters', 'Molarity'], answer: 0, why: 'Everything goes through the pit. There is no road from one part of the flesh straight to another.' },
     steps: [
       'Grams to moles: divide by molar mass. Moles back to grams: multiply by it.',
       'Moles to particles: multiply by Avogadro\'s number, 6.022 × 10^{23} per mole.',
       'A gas at STP (0 °C, 1 atm): one mole fills 22.4 L. Multiply moles by 22.4 to get liters.',
       'Solutions: molarity is moles per liter. Moles = M × liters of solution.',
-      'Changing substance A into substance B? Only moles can cross, using the mole ratio from the balanced equation.'
+      'Everything goes through the pit. Moles are the pit of the GuacaMOLE: changing substance A into substance B, only moles cross, on the mole ratio from the balanced equation.'
     ],
     tryIt: [
       { q: 'How many moles are in 36.0 g of H_{2}O (18.0 g/mol)?', choices: ['0.500 mol', '2.00 mol', '648 mol'], answer: 1, why: 'Grams to moles: 36.0 ÷ 18.0 = 2.00 mol.' },

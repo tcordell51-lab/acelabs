@@ -57,9 +57,10 @@
   var LINE_Y = [600, 648, 696, 744];
   function base() {
     return [
-      { k: 'ellipse', cx: 300, cy: 282, rx: 272, ry: 242, c: 'green', sw: 5, fill: 'green' },
-      { k: 'circle', cx: 300, cy: 282, r: 84, c: 'gold', sw: 5, fill: 'gold' },
-      { k: 'text', x: 300, y: 296, t: 'MOLES', s: 38, c: 'forest', f: 'mark', a: 'middle' },
+      /* GuacaMOLE: the avocado, skin and light flesh, with moles as the brown pit */
+      { k: 'ellipse', cx: 300, cy: 282, rx: 272, ry: 242, c: 'skin', sw: 6, fill: 'flesh' },
+      { k: 'circle', cx: 300, cy: 282, r: 84, c: 'pit', sw: 5, fill: 'pit' },
+      { k: 'text', x: 300, y: 296, t: 'MOLES', s: 38, c: 'cream', f: 'mark', a: 'middle' },
       { k: 'text', x: ST.g[0], y: ST.g[1] + 10, t: 'grams', s: 34, c: 'forest', a: 'middle' },
       { k: 'text', x: ST.p[0], y: ST.p[1] + 10, t: 'particles', s: 34, c: 'forest', a: 'middle' },
       { k: 'text', x: ST.L[0], y: ST.L[1] + 10, t: 'liters (STP)', s: 34, c: 'forest', a: 'middle' },

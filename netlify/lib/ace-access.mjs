@@ -119,6 +119,9 @@ export const SCOPES = Object.freeze({
     '/data/gchem.json',                    // the audited public bank
     '/tools/gc/trends',                    // periodic trends: trends.html and trends-data.json (no question bank)
     '/tools/gc/lewis-',                    // Lewis sandbox: lewis-sandbox.html and lewis-molecules.json (no question bank)
+    '/see/',                               // whiteboards (2026-11-25): the Gen Chem subtopic boards and their games.
+                                           // The board data is in /shared/boards/ (already free files), so this opens
+                                           // the gallery page, which also lists the other sections' boards. Thomas to confirm.
   ]),
 });
 
