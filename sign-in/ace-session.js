@@ -232,11 +232,19 @@
       return res;
     }, function () { return { ok: false, error: 'network' }; });
   }
-  function checkout() { return post('ace-checkout', {}); }
+  function checkout(plan) { return post('ace-checkout', { plan: plan || 'all' }); }
   function confirm(sessionId) {
     return post('ace-checkout', { session_id: sessionId }, '?confirm=1').then(function (res) { if (res.ok && res.token) keep(res); return res; });
   }
   var FULL = ['pass', 'comp', 'coaching', 'coach', 'crash'];
+  /* A subject pass (plan 'ochem' or 'gchem'): that section opens in full, the rest stay the sample.
+     s.scopes lists every subject the session opens (newer sessions); s.plan names one. */
+  function hasScope(s, scope) {
+    s = s || current(); if (!s) return false;
+    if (full(s)) return true;
+    var mine = s.plan === scope || (Array.isArray(s.scopes) && s.scopes.indexOf(scope) >= 0);
+    return s.src === 'email' && mine && (!s.until || s.until * 1000 > Date.now());
+  }
   /* Does this session open everything right now? A portal sign-in always does. */
   function full(s) {
     s = s || current(); if (!s) return false;
@@ -280,6 +288,8 @@
   var SAMPLE_PAGES = /^\/(gc|bio|oc|qr\/drill)(\/|\/index\.html)?$/;
   function sampleBanner(s) {
     if (!s || s.src !== 'email' || full(s) || !SAMPLE_PAGES.test(location.pathname) || document.getElementById('ace-sample')) return;
+    if (hasScope(s, 'ochem') && /^\/oc(\/|$)/.test(location.pathname)) return;   // the Organic Chemistry pass opens all of OChem
+    if (hasScope(s, 'gchem') && /^\/gc(\/|$)/.test(location.pathname)) return;   // the General Chemistry pass opens the Gen Chem bank
     var bar = document.createElement('div'); bar.id = 'ace-sample'; bar.setAttribute('role', 'note');
     bar.style.cssText = 'background:#1f4d3a;color:#fff;font:500 16px/1.45 "DM Sans",system-ui,sans-serif;padding:10px 16px;text-align:center';
     bar.appendChild(document.createTextNode('Free account: a sample of 10 questions in this section. '));
@@ -292,7 +302,7 @@
   var api = window.AceSession = {
     version: 1, current: current, status: status, exchange: exchange, signOut: signOut, pull: pull, flush: flushDirty,
     takeFragmentToken: takeFragmentToken, safeNext: safeNext, portalSignInUrl: portalSignInUrl, framed: framed,
-    takeMagicToken: takeMagicToken, requestLink: requestLink, verifyLink: verifyLink, account: account, checkout: checkout, confirm: confirm, full: full,
+    takeMagicToken: takeMagicToken, requestLink: requestLink, verifyLink: verifyLink, account: account, checkout: checkout, confirm: confirm, full: full, hasScope: hasScope,
     onChange: function (fn) { listeners.push(fn); },
     _merge: mergeInto, _claim: claimCache
   };

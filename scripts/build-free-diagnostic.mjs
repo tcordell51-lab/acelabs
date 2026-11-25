@@ -23,8 +23,8 @@ const bank = JSON.parse(fs.readFileSync(SRC, 'utf8'));
 // the same filters as loadBank() in diagnostic.html
 const pools = {
   bio: (bank.bio || []).filter((q) => q._rewritten === true || q._expert === true),
-  gc: bank.gc || [],
-  ochem: bank.ochem || [],
+  gc: (bank.gc || []).filter((q) => !q._quarantine),
+  ochem: (bank.ochem || []).filter((q) => !q._quarantine),
   qr: (bank.qr || []).filter((q) => (q.id && /_xp/i.test(q.id)) || q.why),
 };
 function pick(pool) {

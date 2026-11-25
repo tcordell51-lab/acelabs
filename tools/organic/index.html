@@ -200,6 +200,9 @@ h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);line-height:1.15;marg
 .syll .nlinks{flex-wrap:wrap}
 .syll .nlinks a{font-size:.66rem;padding:7px 12px}
 .syll .nsync,.map-legend{font-size:.7rem}
+
+/* Phone pass (2026-11-23): small mono labels never under 12px on a phone. */
+@media (max-width:480px){.kick,.night{font-size:12px;}}
 </style>
 <style id="ace-fit">
 /* phone text floors, written by scripts/design/fit-pages.mjs. Do not edit by hand. */
@@ -1990,5 +1993,27 @@ setMode(mode);
   })();
   </script>
   <script src="/shared/ace-shell.js?v=7" defer></script>
+<script>
+/* Phone floor (2026-11-23 OChem sweep): on a phone no text label is drawn under 12px. Structures
+   inside SVG keep their own scale (they scroll in their box instead). Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>

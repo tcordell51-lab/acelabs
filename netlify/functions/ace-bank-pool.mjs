@@ -7,6 +7,7 @@
 // Needs a verified Ace Labs session (any role). With the sign-in switch off the pool is empty,
 // so a private question never reaches an anonymous visitor and the pool is unchanged.
 import { json, signInEnabled } from '../lib/ace-token.mjs';
+import { bankSections } from '../lib/ace-access.mjs';
 import { approved, blobStore, caller, deliverable, loadBank, readDecisions, studentItem } from '../lib/ace-bank-store.mjs';
 
 export async function handlePool(req, { env = process.env, store, opts } = {}) {
@@ -17,7 +18,10 @@ export async function handlePool(req, { env = process.env, store, opts } = {}) {
   store = store || await blobStore(env);
   const decisions = await readDecisions(store);
   const items = [];
-  for (const b of ['bio', 'gchem', 'ochem', 'qr']) for (const it of loadBank(b, opts)) if (approved(it, decisions) && deliverable(it.id, opts)) items.push(studentItem(it));
+  // A session opens the sections its entitlement covers: everything for 'all', OChem only for the
+  // Organic Chemistry pass, none for a free account (it practices on the 10-question samples).
+  const sections = who.reviewer || who.coach ? ['bio', 'gchem', 'ochem', 'qr'] : bankSections(who.session, ['bio', 'gchem', 'ochem', 'qr']);
+  for (const b of sections) for (const it of loadBank(b, opts)) if (approved(it, decisions) && deliverable(it.id, opts)) items.push(studentItem(it));
   return json(200, { ok: true, items }, { 'Cache-Control': 'private, no-store' });
 }
 

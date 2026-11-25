@@ -1009,7 +1009,7 @@ async function loadBank(){
   /* Filter rules */
   const bioPool   = bioAll.filter(q => q._rewritten === true || q._expert === true);
   const gcPool    = gcAll;                                               // all good
-  const ochemPool = ochemAll;                                            // all good
+  const ochemPool = ochemAll.filter(q => !q._quarantine);               // quarantined items stay out (OChem audit 2026-11-23)
   const qrPool    = qrAll.filter(q =>
     (q.id && q.id.match(/_xp/i)) || q.why
   );

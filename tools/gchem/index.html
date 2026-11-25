@@ -28,6 +28,8 @@ button{font:inherit}
 .nightnav{margin-left:auto;display:flex;gap:8px}
 .nightnav a{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;border:1px solid rgba(140,114,53,.4);border-radius:99px;padding:4px 12px;color:#6b5620;text-decoration:none;white-space:nowrap}
 .nightnav a:hover{background:rgba(201,168,76,.15);border-color:var(--gold)}
+/* phones (2026-11-23 Gen Chem sweep): three night links wrap instead of running off the right edge */
+@media (max-width:480px){.nightnav{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.progress{padding:8px 14px}.progress #plabel{white-space:normal;text-align:right;min-width:0}}
 h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);line-height:1.15;margin:8px 0 10px}
 .lede{font-size:1.05rem;color:var(--ink2);max-width:60ch}
 .scene{margin:44px 0;border:1.5px solid rgba(140,114,53,.3);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(42,33,24,.05),0 18px 44px -30px rgba(42,33,24,.3);transition:opacity .4s,filter .4s}
@@ -1534,5 +1536,27 @@ setMode(mode);
   })();
   </script>
   <script src="/shared/ace-shell.js?v=7" defer></script>
+<script>
+/* Phone floor (2026-11-23 Gen Chem sweep, same as the OChem pages): on a phone no text label is drawn
+   under 12px. Drawings inside SVG keep their own scale. Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>

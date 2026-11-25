@@ -40,10 +40,15 @@ const GC_NAMES = {};
 for (const m of gcSrc.matchAll(/\{id:'([a-z0-9-]+)',\s*tier:\d+,\s*name:'([^']+)'/g)) GC_NAMES[m[1]] = m[2].replace(/\s*\(.*\)$/, '').replace(/&amp;/g, '&');
 const GC_EXTRA = { kinetics: 'Kinetics', equilibrium: 'Equilibrium', 'acid-base': 'Acids and Bases', redox: 'Redox', gases: 'Gases', thermo: 'Thermochemistry', stoich: 'Stoichiometry', liquids: 'Liquids' };
 
+// Gen Chem pass (2026-11-23): near duplicates beyond the clearest one or two per group are held back,
+// by id, in scripts/bank/gchem-served.json (reversible: delete the line and rebuild). _quarantine is
+// set by the Gen Chem accuracy audit (scripts/bank/gchem-fixes.json); a quarantined item is never served.
+const GC_HIDE = JSON.parse(read('scripts/bank/gchem-served.json')).hide || {};
 function gchem() {
   const src = JSON.parse(read('games/gchem.json'));
   const out = [], skipped = [];
   for (const q of src) {
+    if (q._quarantine || GC_HIDE['gc:' + q.id]) { skipped.push(q.id); continue; }
     if (!Array.isArray(q.opts) || q.opts.length !== 5 || !q.why) { skipped.push(q.id); continue; }
     out.push({ id: 'gc:' + q.id, section: 'gchem', topic: q.topic, topicName: clean(GC_NAMES[q.topic] || GC_EXTRA[q.topic] || q.topic).replace(/ & /g, ' and '),
       difficulty: q.difficulty || 1, stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why),
@@ -115,7 +120,8 @@ const DAT = JSON.parse(read('scripts/dat-mock-bank.json'));
 function ochem() {
   const out = [], skipped = [];
   for (const q of DAT.ochem || []) {
-    if (!Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
+    // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
+    if (q._quarantine || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
     out.push({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
       stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
   }

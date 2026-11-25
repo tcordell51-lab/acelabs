@@ -1,4 +1,4 @@
-"""verify-section.py: checks every QR / OChem / Bio / RC explanation-standard rewrite in code.
+"""verify-section.py: checks every QR / OChem / Bio / RC / Gen Chem explanation-standard rewrite in code.
 
   python3 scripts/bank/verify-section.py --section qr --public OUT.csv
   python3 scripts/bank/verify-section.py --section qr --private /home/claude OUT.csv
@@ -131,6 +131,36 @@ def choice_value(t):
         return sign * complex(sp.N(v)).real
     except Exception:
         return None
+SUP = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺', '0123456789-+')
+def gchem_value(t):
+    """Gen Chem choices carry units and unicode powers ('3.0 × 10²³ atoms', '-1.10 V', '1.8×10⁻⁵ M'):
+    the leading number, with its power of ten. Used only for --section gchem, after choice_value."""
+    s = (t or '').strip().replace('−', '-').replace('–', '-').replace(',', '')
+    s = re.sub(r'10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)', lambda m: '10^' + m.group(1).translate(SUP), s)
+    s = re.sub(r'^[A-Za-z][A-Za-z0-9_°]*\s*[=≈]\s*', '', s)             # 'pH = 3', 'i ≈ 2.82'
+    s = re.sub(r'^(about|approximately|~|≈)\s*', '', s, flags=re.I)
+    b = re.match(r'^10\s*\^\s*\(?\s*([-+]?\d+)', s)                         # a bare power: '10^-10 M'
+    if b: return 10.0 ** int(b.group(1))
+    m = re.match(r'^([-+]?\d*\.?\d+)\s*(?:[x×*]\s*10\s*\^\s*\(?\s*([-+]?\d+)\s*\)?|e([-+]?\d+))?', s)
+    if not m: return None
+    v = float(m.group(1)); e = m.group(2) or m.group(3)
+    return v * 10 ** int(e) if e else v
+
+def gchem_half(t):
+    """half a unit in the last printed digit of a Gen Chem choice (3.0 × 10²³ -> 0.05e23), or None"""
+    s = (t or '').strip().replace('−', '-').replace(',', '')
+    s = re.sub(r'10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)', lambda m: '10^' + m.group(1).translate(SUP), s)
+    s = re.sub(r'^[A-Za-z][A-Za-z0-9_°]*\s*[=≈]\s*', '', s)
+    s = re.sub(r'^(about|approximately|~|≈)\s*', '', s, flags=re.I)
+    b = re.match(r'^10\s*\^\s*\(?\s*([-+]?\d+)', s)
+    if b: return 0.05 * 10.0 ** int(b.group(1))
+    m = re.match(r'^([-+]?\d*\.?\d+)\s*(?:[x×*]\s*10\s*\^\s*\(?\s*([-+]?\d+)\s*\)?|e([-+]?\d+))?', s)
+    if not m: return None
+    num = m.group(1); e = int(m.group(2) or m.group(3) or 0)
+    if '.' in num: dec = len(num.split('.')[1])
+    else: dec = -(len(num.lstrip('-+')) - len(num.lstrip('-+').rstrip('0'))) if num.strip('-+0') else 0   # 3660: the zero is a placeholder
+    return 0.5 * 10 ** (e - dec)
+
 def near(a, b, rel=0.002):
     return abs(a - b) <= max(rel * abs(b), 1e-9)
 ENV = {k: getattr(math, k) for k in dir(math) if not k.startswith('_')}
@@ -171,8 +201,17 @@ for iid, s in bank.items():
                 else:
                     v = float(val); vals = [choice_value(c) for c in s['choices']]
                     kidx = L.index(s['key'])
-                    rel = 1e-9 if vals[kidx] is not None and near(vals[kidx], v, 1e-9) else 0.002
-                    hits = [L[i] for i, x in enumerate(vals) if x is not None and near(x, v, rel)]
+                    if SECTION == 'gchem':
+                        # a printed choice matches when the re-solve rounds to it at its own precision
+                        vals = [x if x is not None else gchem_value(c) for x, c in zip(vals, s['choices'])]
+                        halves = [gchem_half(c) for c in s['choices']]
+                        # tolerance: half a unit in the choice's last digit, capped at 2.1% of its value
+                        # (an integer choice like '0 °C' or '34 °C' is not a 50% window)
+                        def tol(i, x): return min(halves[i] * 1.05, 0.021 * abs(x)) if halves[i] is not None else 0.002 * abs(x)
+                        hits = [L[i] for i, x in enumerate(vals) if x is not None and abs(x - v) <= max(tol(i, x), 1e-12 * abs(v))]
+                    else:
+                        rel = 1e-9 if vals[kidx] is not None and near(vals[kidx], v, 1e-9) else 0.002
+                        hits = [L[i] for i, x in enumerate(vals) if x is not None and near(x, v, rel)]
                     if vals[kidx] is None: cs = 'FLAG'; flags.append('key choice is not a number; calc %.6g' % v)
                     elif s['key'] not in hits: cs = 'FLAG'; flags.append('calc %.6g does not match the key %r' % (v, s['choices'][kidx]))
                     elif len(hits) > 1: cs = 'TWO'; tot['two_answer'] += 1; flags.append('calc matches more than one choice: ' + ''.join(hits))

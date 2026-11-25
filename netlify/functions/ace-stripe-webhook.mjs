@@ -8,6 +8,9 @@
 // Events (Stripe > Developers > Webhooks > the Ace Labs endpoint):
 //   checkout.session.completed, checkout.session.async_payment_succeeded   grant (once per session)
 //   charge.refunded (fully refunded only)                                   revoke that grant
+// A grant opens the scope its Checkout Session bought (metadata.kind): 'ochem' opens Organic
+// Chemistry only, 'gchem' General Chemistry only, 'all' and 'upgrade' open everything. A refund takes back only that grant's scope:
+// refunding an upgrade leaves the subject pass it upgraded.
 // Anything else, and any Checkout Session that is not tagged metadata.product=acelabs-pass
 // (crash course and coaching links share the Stripe account), answers 200 and is ignored.
 //
@@ -15,7 +18,7 @@
 // is always recorded.
 import { json } from '../lib/ace-token.mjs';
 import { defaultKv, accountById, findOrCreate, grantPass, revokeByPaymentIntent, passDays, validEmail } from '../lib/ace-accounts.mjs';
-import { verifyStripeSignature, isPaidPass } from '../lib/ace-stripe.mjs';
+import { verifyStripeSignature, isPaidPass, paidKind } from '../lib/ace-stripe.mjs';
 
 export async function handleWebhook(req, { env = process.env, kv, now = Date.now() } = {}) {
   if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
@@ -30,13 +33,15 @@ export async function handleWebhook(req, { env = process.env, kv, now = Date.now
 
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     if (!isPaidPass(obj)) return json(200, { ok: true, ignored: 'not_a_paid_pass' });
+    const kind = paidKind(obj);   // all, ochem or gchem (that subject only) or upgrade (everything)
+    if (!kind) return json(200, { ok: true, ignored: 'unknown_kind' });
     let acct = await accountById(store, obj.client_reference_id || (obj.metadata && obj.metadata.acelabs_account));
     const email = (obj.customer_details && obj.customer_details.email) || obj.customer_email || '';
     if (!acct && validEmail(email)) acct = await findOrCreate(store, email, now);   // paid without an account: make one for that address
     if (!acct) return json(200, { ok: true, ignored: 'no_account' });
     const days = Number(obj.metadata && obj.metadata.days) || passDays(env);
-    const r = await grantPass(store, acct, { cs: obj.id, pi: typeof obj.payment_intent === 'string' ? obj.payment_intent : '', days, at: obj.created ? obj.created * 1000 : now, amount: obj.amount_total || 0, currency: obj.currency || 'usd', livemode: obj.livemode });
-    return json(200, { ok: true, granted: r.added, account: acct.id });
+    const r = await grantPass(store, acct, { cs: obj.id, pi: typeof obj.payment_intent === 'string' ? obj.payment_intent : '', days, at: obj.created ? obj.created * 1000 : now, amount: obj.amount_total || 0, currency: obj.currency || 'usd', livemode: obj.livemode, kind });
+    return json(200, { ok: true, granted: r.added, account: acct.id, kind });
   }
   if (ev.type === 'charge.refunded') {
     if (!obj || !obj.refunded || typeof obj.payment_intent !== 'string') return json(200, { ok: true, ignored: 'partial_or_unknown' });

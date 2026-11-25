@@ -21,32 +21,71 @@
     <a class="btn" href="/">Back to Ace Labs</a>
   </section>
 
+  <!-- Three options (Thomas, 2026-11-23): Organic Chemistry $99, General Chemistry $99, or everything $249. -->
   <section id="s-pass" hidden>
-    <h1 id="title">Get the Ace Labs pass</h1>
-    <p id="lead">You have reached the end of the free sample. The pass opens all of Ace Labs.</p>
+    <h1 id="title">Pick your pass</h1>
+    <p id="lead">You have reached the end of the free sample. Pick one subject or everything.</p>
     <p id="canceled" class="note" hidden>Checkout was canceled. Nothing was charged.</p>
 
-    <div class="card">
-      <div class="price" id="price"></div>
-      <p class="small" id="terms"></p>
-      <p class="small" id="refund">Full refund if you ask within 48 hours of purchase (email thomas@acethedat.com). A refund ends the pass.</p>
+    <div class="card plan" id="c-ochem">
+      <h2 class="plan-h">Organic Chemistry</h2>
+      <div class="price" id="p-ochem">$99</div>
+      <p class="small" id="t-ochem">90 days. One payment. It does not renew.</p>
       <ul class="ticks">
-        <li>Every practice set in Biology, General Chemistry, Organic Chemistry and Quantitative Reasoning, not only the sample</li>
-        <li>Reading Comprehension passages and the Perceptual Ability trainers</li>
-        <li>Full-length practice tests in the DAT format</li>
-        <li>Repair: each miss comes back on later days until you get it right on your own</li>
-        <li>Your progress saved to your account, the same on your phone and your laptop</li>
+        <li>Every Organic Chemistry question and tool, not only the sample</li>
+        <li>Step by step walk-throughs on your misses</li>
+        <li>Your $99 counts toward the full pass if you upgrade within the 90 days</li>
       </ul>
+      <button class="btn" id="buy-ochem" type="button" data-plan="ochem" hidden>Get Organic Chemistry</button>
     </div>
 
+    <div class="card plan" id="c-gchem">
+      <h2 class="plan-h">General Chemistry</h2>
+      <div class="price" id="p-gchem">$99</div>
+      <p class="small" id="t-gchem">90 days. One payment. It does not renew.</p>
+      <ul class="ticks">
+        <li>The full General Chemistry question bank, not only the sample, checked item by item</li>
+        <li>Step by step walk-throughs on your misses</li>
+        <li>GuacaMOLE, the VSEPR lab, periodic trends and the Lewis sandbox</li>
+        <li>Your $99 counts toward the full pass if you upgrade within the 90 days</li>
+      </ul>
+      <button class="btn" id="buy-gchem" type="button" data-plan="gchem" hidden>Get General Chemistry</button>
+    </div>
+
+    <div class="card plan" id="c-all">
+      <h2 class="plan-h">Everything</h2>
+      <div class="price" id="p-all">$249</div>
+      <p class="small" id="t-all">90 days. One payment. It does not renew.</p>
+      <ul class="ticks">
+        <li>Biology, General Chemistry, Organic Chemistry and Quantitative Reasoning</li>
+        <li>Reading Comprehension and the Perceptual Ability trainers</li>
+        <li>Full-length practice tests in the DAT format</li>
+        <li>Repair: each miss comes back until you get it right on your own</li>
+      </ul>
+      <button class="btn" id="buy-all" type="button" data-plan="all" hidden>Get everything</button>
+    </div>
+
+    <p class="small" id="refund">Full refund if you ask within 48 hours of purchase (email thomas@acethedat.com). A refund ends that pass.</p>
     <p id="err" class="warn" role="alert" hidden></p>
-    <button class="btn" id="buy" type="button" hidden>Get the pass</button>
     <a class="btn" id="make" href="/sign-in/?next=%2Fpass%2F" hidden>Make a free account to start</a>
     <a class="btn alt" id="back" href="/">Keep using the free version</a>
 
-    <h2>Free account</h2>
-    <p>The diagnostic, the free labs, and a sample of 10 questions in each science section and QR, with your misses saved to Repair.</p>
     <div class="note">In AceTheDAT coaching now or in the past, or in a crash course from the last 90 days? Everything is included. Sign in with the email you used to sign up and it opens on its own.</div>
+  </section>
+
+  <!-- A subject pass (Organic or General Chemistry) is active: the only offer is the upgrade. -->
+  <section id="s-up" hidden>
+    <h1>Unlock everything</h1>
+    <p id="up-lead">Your subject pass is active.</p>
+    <div class="card plan">
+      <h2 class="plan-h">Everything</h2>
+      <div class="price" id="p-up">$150</div>
+      <p class="small" id="t-up">Your $99 counts toward the $249 pass. 90 days of everything from today. One payment. It does not renew.</p>
+      <button class="btn" id="buy-up" type="button" data-plan="upgrade">$150 to unlock everything</button>
+    </div>
+    <p class="small">Full refund if you ask within 48 hours of purchase (email thomas@acethedat.com). A refund of the upgrade leaves your <span id="up-name">subject</span> pass as it was.</p>
+    <p id="err-up" class="warn" role="alert" hidden></p>
+    <a class="btn alt" id="up-go" href="/oc/">Keep studying</a>
   </section>
 
   <section id="s-have" hidden>
@@ -62,30 +101,38 @@
   var S = window.AceSession, q = new URLSearchParams(location.search);
   var next = S.safeNext(q.get('next') || '/');
   function $(id) { return document.getElementById(id); }
-  function show(id) { ['s-wait', 's-off', 's-pass', 's-have'].forEach(function (x) { $(x).hidden = x !== id; }); }
-  function fill(pass) {
-    var days = (pass && pass.days) || 90;
-    $('price').textContent = (pass && pass.price) || '$249';
-    $('terms').textContent = days + ' days of full access. One payment, no subscription. It does not renew.';
+  function show(id) { ['s-wait', 's-off', 's-pass', 's-up', 's-have'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function day(ms) { return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
+  function terms(days) { return days + ' days. One payment. It does not renew.'; }
+  function fill(st) {
+    var p = st.plans || {}, days = (st.pass && st.pass.days) || 90;
+    $('p-ochem').textContent = (p.ochem && p.ochem.price) || '$99';
+    $('p-gchem').textContent = (p.gchem && p.gchem.price) || '$99';
+    $('p-all').textContent = (p.all && p.all.price) || (st.pass && st.pass.price) || '$249';
+    $('p-up').textContent = (p.upgrade && p.upgrade.price) || '$150';
+    $('t-ochem').textContent = terms(days); $('t-gchem').textContent = terms(days); $('t-all').textContent = terms(days);
+    $('buy-up').textContent = $('p-up').textContent + ' to unlock everything';
   }
   if (q.get('canceled')) $('canceled').hidden = false;
 
-  $('buy').addEventListener('click', function () {
-    var b = $('buy'), err = $('err');
+  function buy(b, err, label) {
     err.hidden = true; b.disabled = true; b.textContent = 'Opening checkout';
-    S.checkout().then(function (r) {
+    S.checkout(b.getAttribute('data-plan')).then(function (r) {
       if (r && r.ok && r.url && /^https:\/\/(checkout|buy)\.stripe\.com\//.test(r.url)) { location.assign(r.url); return; }
-      b.disabled = false; b.textContent = 'Get the pass';
+      b.disabled = false; b.textContent = label;
       if (r && r.error === 'already_included') { show('s-have'); return; }
+      if (r && (r.error === 'use_upgrade' || r.error === 'no_subject_pass')) { location.reload(); return; }
       if (r && r.status === 401) { location.assign('/sign-in/?next=' + encodeURIComponent('/pass/')); return; }
       err.textContent = r && /not_configured|live_mode_locked|^price_/.test(r.error || '') ? 'Checkout is not open yet. Please try again later.' : 'Checkout did not open. Please try again in a minute.';
       err.hidden = false;
     });
-  });
+  }
+  ['buy-ochem', 'buy-gchem', 'buy-all'].forEach(function (id) { var b = $(id), label = b.textContent; b.addEventListener('click', function () { buy(b, $('err'), label); }); });
+  $('buy-up').addEventListener('click', function () { buy($('buy-up'), $('err-up'), $('buy-up').textContent); });
 
   S.status().then(function (st) {
     if (!st || st.enabled === false || !st.accounts) { show('s-off'); return; }
-    fill(st.pass);
+    fill(st);
     if (st.signedIn && st.full) {
       $('have-why').textContent = st.plan === 'coaching' ? 'Everything in Ace Labs comes with your AceTheDAT coaching.'
         : st.plan === 'crash' ? 'Everything in Ace Labs comes with your crash course.'
@@ -94,11 +141,21 @@
       $('have-go').href = next;
       show('s-have'); return;
     }
+    var SUBJ = { ochem: ['Organic Chemistry', '/oc/'], gchem: ['General Chemistry', '/gc/'] };
+    var held = (st.scopes || []).filter(function (x) { return SUBJ[x]; });
+    if (st.signedIn && held.length) {
+      var names = held.map(function (x) { return SUBJ[x][0]; }).join(' and ');
+      $('up-lead').textContent = 'Your ' + names + ' pass' + (held.length > 1 ? 'es are' : ' is') + ' active' + (st.until ? ' until ' + day(st.until * 1000) : '') + '.';
+      $('up-name').textContent = names;
+      $('up-go').textContent = 'Keep studying ' + SUBJ[held[0]][0];
+      $('up-go').href = SUBJ[held[0]][1];
+      show('s-up'); return;
+    }
     if (!st.signedIn) {
-      $('lead').textContent = 'Start with a free account. When you want everything, the pass opens all of Ace Labs.';
+      $('lead').textContent = 'Start with a free account. Then pick one subject or everything.';
       $('make').hidden = false;
     } else {
-      $('buy').hidden = false;
+      $('buy-ochem').hidden = false; $('buy-gchem').hidden = false; $('buy-all').hidden = false;
     }
     show('s-pass');
   }, function () { show('s-off'); });
