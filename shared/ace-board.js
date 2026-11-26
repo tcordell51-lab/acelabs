@@ -28,7 +28,7 @@
 (function (root) {
   'use strict';
   if (root && root.AceBoard) return;
-  var V = '7';
+  var V = '8';
   var FILES = ['gc', 'bio', 'oc', 'qr', 'gc2', 'bio2', 'oc2', 'qr2', 'pat', 'rc', 'oc3', 'gc3', 'gc4', 'gc5', 'gc6', 'gc7', 'gc8'];
   /* Board text is drawn in board units (720 wide). On a 390px phone the board runs edge to edge, so
      26 units is 14px: nothing smaller is ever drawn (tests/visuals/coverage.test.js holds the line). */
@@ -171,7 +171,7 @@
      kept inside the 560 board by tests/visuals/gchem-subtopics.test.js. */
   function plainLen(s) { return String(s).replace(/[_^]\{([^}]*)\}/g, '$1').length; }
   function wrap(s, size, maxW) {
-    var per = Math.max(8, Math.floor(maxW / (size * 0.5))), out = [], cur = '';
+    var per = Math.max(8, Math.floor(maxW / (size * 0.46))), out = [], cur = '';
     String(s).split(' ').forEach(function (w) {
       if (!cur) cur = w; else if (plainLen(cur + ' ' + w) <= per) cur += ' ' + w; else { out.push(cur); cur = w; }
     });
@@ -195,7 +195,7 @@
   function tall(end, inner) { var h = Math.max(560, Math.ceil(end + 10)); return h === 560 ? kit.svg(inner) : kit.svg(inner).replace('viewBox="0 0 720 560"', 'viewBox="0 0 720 ' + h + '"'); }
   function slug(sub) { return String(sub).replace(/_/g, '-'); }
   function cheat(sp) {
-    var K = kit, W = 640, x0 = 40, y = 20, out = [], steps = [], size = 28, lh = 36;
+    var K = kit, W = 640, x0 = 40, y = 20, out = [], steps = [], size = 29, lh = 36;
     var secs = [['RULE', sp.rule, 'ink', 'Rule: '], ['FORMULA', sp.formula, 'blue', 'Formula: '], ['TRICK', sp.trick, 'green', 'Trick: ']];
     if (sp.trap) secs.push(['TRAP', sp.trap, 'rose', 'Trap: ']);
     function lay(sz) {
@@ -208,7 +208,7 @@
       });
       return { parts: parts, end: yy };
     }
-    var L = lay(size); while (L.end > 552 && size > MIN_TEXT) { size--; L = lay(size); }
+    var L = lay(size); while (L.end > 660 && size > MIN_TEXT) { size--; L = lay(size); }
     L.parts.forEach(function (p, i) {
       var s = p.s, g = [], yy = p.y, isF = s[0] === 'FORMULA', fs = isF ? size + 4 : size, step = isF ? size + 10 : size + 6;
       g.push(K.hi(x0 - 6, yy + 2, s[0].length * 15 + 16, 24, { c: s[2] === 'rose' ? 'rose' : 'gold', op: 0.3 }));
@@ -240,7 +240,7 @@
       var tl = wrap('Trap: ' + sp.trap, sz - 2 < MIN_TEXT ? MIN_TEXT : sz - 2, W - 200); rows.push({ kind: 't', lines: tl, y: y }); var tb = tl.length * (Math.max(MIN_TEXT, sz - 2) + 4) + 8; y += tb / 2 + tb / 2 * 1.42 + 16;
       return { rows: rows, end: y };
     }
-    var size = 29, L = lay(size); while (L.end > 552 && size > MIN_TEXT) { size--; L = lay(size); }
+    var size = 30, L = lay(size); while (L.end > 640 && size > MIN_TEXT) { size--; L = lay(size); }
     var qs = Math.max(MIN_TEXT, size - 2), n = 0, last = [];
     L.rows.forEach(function (r) {
       if (r.kind === 'q') {
