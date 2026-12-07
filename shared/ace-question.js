@@ -28,9 +28,14 @@
    Every selection is logged: result.picks = [{ i, ms }], first, changes, and
    change = 'none' | 'w2r' (wrong to right) | 'r2w' (right to wrong) | 'w2w'.
 
-   Always the same sequence: pick a letter, Check answer, then the reveal:
-   the answer, why, the trap in the letter picked (when the bank has one), the
-   one-line trick (when the bank has one), and a same-skill retry.
+   Always the same sequence: pick a letter, Check answer, then the reveal, in short lines:
+   the answer, why (one line when the item has a walk-through), the trap in the letter picked
+   FIRST (when the bank has one; the first pick is the one that tempted), the steps, the
+   one-line trick (when the bank has one), the check question (item.check = { q, a }, the
+   answer behind one tap), See it, and a same-skill retry.
+   opts.review = true (the coach walk-through sitting): the same card, already revealed as a
+   miss, with the trap for every other choice listed and the check answer open. Nothing is
+   recorded and the keyboard is left alone.
    Keyboard: A to E or 1 to 5 picks, arrows move, Enter checks, then Enter or N
    goes on and R retries. Nothing is revealed before Check answer. */
 (function () {
@@ -72,6 +77,41 @@
     });
     box.appendChild(chips); box.appendChild(line);
     return box;
+  }
+
+  /* The reveal, top to bottom: the answer, why, the trap, the steps, the trick, the check question.
+     o = { ok, picked, first } after Check answer; o.all lists the trap for every other choice
+     (the coach sitting). The trap shown is the one in the FIRST letter picked, since that is the
+     choice that tempted; when the first pick was the answer, it is the trap in the final pick. */
+  function panel(fb, item, o) {
+    var verdict = el('p', 'aui-q__verdict', (o.ok ? 'Correct. ' : 'Not this time. ') + 'The answer is ' + LETTERS[item.answer] + '.');
+    verdict.setAttribute('data-ok', o.ok ? 'true' : 'false'); fb.appendChild(verdict);
+    if (item.why) fb.appendChild(block('Why', item.why));
+    var traps = Array.isArray(item.traps) ? item.traps : [];
+    if (o.all) traps.forEach(function (t, i) { if (t && i !== item.answer) fb.appendChild(block('The trap in ' + LETTERS[i], t)); });
+    else if (!o.ok) {
+      var at = (o.first != null && o.first !== item.answer && traps[o.first]) ? o.first : o.picked;
+      if (traps[at]) fb.appendChild(block('The trap in ' + LETTERS[at] + (at !== o.picked ? ', your first pick' : ''), traps[at]));
+    }
+    if (Array.isArray(item.steps) && item.steps.length) {
+      var dl = el('dl', 'aui-q__block'); dl.appendChild(el('dt', null, 'How to get there'));
+      var dd = el('dd'), ol = el('ol', 'aui-q__steps');
+      item.steps.forEach(function (t, k) { var li = el('li', null, t); li.style.setProperty('--k', k); ol.appendChild(li); });
+      dd.appendChild(ol); dl.appendChild(dd); fb.appendChild(dl);
+    }
+    if (item.trick) fb.appendChild(block('Trick', item.trick));
+    if (item.check && item.check.q) {
+      var cdl = el('dl', 'aui-q__block aui-q__check'); cdl.appendChild(el('dt', null, 'Check yourself'));
+      var cdd = el('dd'); cdd.appendChild(el('p', 'aui-q__check-q', item.check.q)).style.margin = '0';
+      if (item.check.a) {
+        var det = el('details', 'aui-q__check-a'), sum = el('summary', null, 'Tap for the answer');
+        sum.style.cssText = 'cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline';
+        det.appendChild(sum); det.appendChild(el('p', null, item.check.a)).style.margin = '0';
+        if (o.all) det.open = true;
+        cdd.appendChild(det);
+      }
+      cdl.appendChild(cdd); fb.appendChild(cdl);
+    }
   }
 
   function mount(host, item, opts) {
@@ -157,18 +197,7 @@
         else if (j === picked) { b.setAttribute('data-state', 'wrong'); b.appendChild(el('span', 'aui-q__tag', 'Your pick')); }
       });
       actions.hidden = true;
-      var verdict = el('p', 'aui-q__verdict', (ok ? 'Correct. ' : 'Not this time. ') + 'The answer is ' + LETTERS[item.answer] + '.');
-      verdict.setAttribute('data-ok', ok ? 'true' : 'false'); fb.appendChild(verdict);
-      if (item.why) fb.appendChild(block('Why', item.why));
-      if (Array.isArray(item.steps) && item.steps.length) {
-        var dl = el('dl', 'aui-q__block'); dl.appendChild(el('dt', null, 'How to get there'));
-        var dd = el('dd'), ol = el('ol', 'aui-q__steps');
-        item.steps.forEach(function (t, k) { var li = el('li', null, t); li.style.setProperty('--k', k); ol.appendChild(li); });
-        dd.appendChild(ol); dl.appendChild(dd); fb.appendChild(dl);
-      }
-      var trap = !ok && item.traps && item.traps[picked];
-      if (trap) fb.appendChild(block('The trap in ' + LETTERS[picked], trap));
-      if (item.trick) fb.appendChild(block('Trick', item.trick));
+      panel(fb, item, { ok: ok, picked: picked, first: first });
       if (!ok && opts.onReason) fb.appendChild(whyRow(item, change, opts.onReason));
       // After any answer, right or wrong: See it, the matching visual (shared/ace-visuals.js). A
       // whiteboard opens in a sheet over the question. Opening it after the answer is free: the
@@ -194,6 +223,14 @@
       if (opts.onAnswer) opts.onAnswer({ item: item, picked: picked, answer: item.answer, ok: ok, ms: ms, picks: picks.slice(), first: first, changes: changes, change: change, conf: conf });
     }
     check.addEventListener('click', reveal);
+    if (opts.review) {
+      // the coach sitting: the card as a student sees it after a miss, every trap listed
+      revealed = true;
+      buttons.forEach(function (b, j) { b.disabled = true; if (j === item.answer) { b.setAttribute('data-state', 'right'); b.appendChild(el('span', 'aui-q__tag', 'Correct answer')); } });
+      actions.hidden = true; if (confRow) confRow.hidden = true;
+      panel(fb, item, { ok: false, all: true }); fb.hidden = false;
+      return { root: root, item: item, key: function () {}, pick: function () {}, check: function () {}, isRevealed: function () { return true; } };
+    }
 
     var ctl = {
       root: root, item: item,
@@ -210,7 +247,7 @@
           if (k === 'ArrowUp' || k === 'ArrowLeft') { pick(picked < 0 ? N - 1 : (picked + N - 1) % N); e.preventDefault(); return; }
           if (k === 'Enter' && picked >= 0) { reveal(); e.preventDefault(); }
         } else {
-          if (tag === 'BUTTON' && k === 'Enter') return;   // let the focused button act
+          if ((tag === 'BUTTON' || tag === 'SUMMARY') && k === 'Enter') return;   // let the focused button act
           if (k === 'Enter' || k === 'n' || k === 'N') { if (opts.onNext) { opts.onNext(); e.preventDefault(); } }
           else if ((k === 'r' || k === 'R') && opts.onRetry) { opts.onRetry(); e.preventDefault(); }
         }
@@ -222,5 +259,5 @@
   }
 
   document.addEventListener('keydown', function (e) { if (active && document.body.contains(active.root)) active.key(e); });
-  window.AceQuestion = { version: 2, REASONS: REASONS, LETTERS: LETTERS, mount: mount };
+  window.AceQuestion = { version: 3, REASONS: REASONS, LETTERS: LETTERS, mount: mount };
 })();

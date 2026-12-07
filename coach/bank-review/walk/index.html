@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-ace-shell="off" data-ace-tabs="off">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Walk-through sign-off | coach only</title>
+<link rel="icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/shared/ace-ui.css?v=9"/>
+<link rel="stylesheet" href="/coach/bank-review/review.css?v=1"/>
+<link rel="stylesheet" href="/coach/bank-review/walk/walk.css?v=1"/>
+</head>
+<body class="aui wr">
+<header class="br-top wr-top">
+  <div class="br-wrap">
+    <p class="br-kicker">Coach only, not linked anywhere</p>
+    <h1>Walk-through sign-off</h1>
+    <p class="br-lede">One sitting per batch: every flagged card, every changed card, and 8 at random. Each card is the question and its walk-through as a student sees them after a miss. Approve them all and the whole batch is approved. One Hold sends the batch back.</p>
+  </div>
+</header>
+
+<main class="br-wrap" id="app">
+  <section id="gate" class="br-card" hidden>
+    <h2>Sign in first</h2>
+    <p id="gateMsg">This page is for Thomas. Open Ace Labs from the portal while signed in as the master coach, then come back to this address.</p>
+    <form id="keyForm" class="br-key" hidden>
+      <label for="keyIn">Or paste the review key (the reviewer key set in Netlify):</label>
+      <div class="br-row"><input id="keyIn" type="password" autocomplete="off" spellcheck="false"/><button class="br-btn" type="submit">Open the sitting</button></div>
+    </form>
+  </section>
+
+  <section id="board" hidden>
+    <nav class="br-tabs" id="tabs" aria-label="Section">
+      <button type="button" data-sec="ochem">OChem</button>
+      <button type="button" data-sec="gchem">Gen Chem</button>
+      <a class="wr-link" href="/coach/bank-review/">Question review</a>
+    </nav>
+    <p class="wr-line" id="stats"></p>
+    <div class="wr-progress" id="progress" hidden>
+      <span id="pos" aria-live="polite"></span>
+      <span class="wr-bar" aria-hidden="true"><i id="barFill"></i></span>
+    </div>
+
+    <article class="wr-card" id="card" aria-live="polite"></article>
+
+    <section class="br-card wr-end" id="end" hidden></section>
+  </section>
+</main>
+
+<div class="wr-dock" id="dock" hidden>
+  <div id="dockBtns">
+    <div class="wr-dock__in">
+      <button class="br-btn ghost wr-back" type="button" id="bPrev" aria-label="Previous card">Back</button>
+      <button class="br-btn reject wr-big" type="button" id="bHold">Hold</button>
+      <button class="br-btn approve wr-big" type="button" id="bApprove">Approve</button>
+      <button class="br-btn ghost wr-back" type="button" id="bNext" aria-label="Next card without deciding">Skip</button>
+    </div>
+    <p class="wr-hint">Swipe right to approve, left to hold.</p>
+  </div>
+  <form class="wr-note" id="noteForm" hidden>
+    <label for="note">Why hold it? Optional, a few words.</label>
+    <textarea id="note" rows="2" maxlength="500"></textarea>
+    <div class="wr-dock__two"><button class="br-btn ghost wr-big" type="button" id="noteCancel">Cancel</button><button class="br-btn reject wr-big" type="submit">Hold it</button></div>
+  </form>
+</div>
+<script src="/shared/ace-question.js?v=11"></script>
+<script src="/coach/bank-review/walk/walk.js?v=1"></script>
+</body>
+</html>

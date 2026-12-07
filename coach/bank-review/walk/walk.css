@@ -1,0 +1,56 @@
+/* walk.css : the walk-through sign-off sitting (/coach/bank-review/walk/). Adds to review.css.
+   Phone first: one card per screen, big type, Approve and Hold docked under the thumb. */
+body.wr{background:var(--cream);color:var(--ink);padding-bottom:150px;overflow-x:hidden}
+.wr-top{padding:16px 0 14px;margin-bottom:12px}
+.wr-top h1{font-size:23px}
+.wr-top .br-lede{font-size:14px}
+.wr .br-kicker{font-size:13px}
+/* once the sitting is open the card owns the screen: the intro folds away */
+.wr-on .wr-top{padding:10px 0 8px;margin-bottom:8px}
+.wr-on .wr-top .br-lede,.wr-on .wr-top .br-kicker{display:none}
+.wr-on .wr-top h1{font-size:18px;margin:0}
+.wr .br-tabs{align-items:center;margin-bottom:6px}
+.wr .br-tabs button{min-height:44px;padding:8px 18px;font-size:15px}
+.wr-link{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-weight:600;font-size:14px}
+.wr-line{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.wr-line b{color:var(--ink)}
+.wr-progress{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:700;font-size:17px}
+.wr-bar{flex:1;height:8px;border-radius:99px;background:#e6dccb;overflow:hidden}
+.wr-bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.wr-card{margin:0 0 14px;touch-action:pan-y;transition:transform .15s,opacity .15s}
+.wr-card[data-swipe="approve"]{box-shadow:0 0 0 3px var(--ok);border-radius:16px}
+.wr-card[data-swipe="hold"]{box-shadow:0 0 0 3px var(--bad);border-radius:16px}
+.wr-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.wr-meta .br-chip{font-size:13px;padding:4px 10px}
+.wr-chip-flagged{background:#f4e1e1;border-color:var(--bad);color:var(--bad)}
+.wr-chip-changed{background:#f6edd8;border-color:var(--warn);color:var(--warn)}
+.wr-chip-sample{background:#e3efe7;border-color:var(--ok);color:var(--ok)}
+.wr-reason{margin:0 0 10px;padding:10px 12px;border-left:3px solid var(--warn);background:var(--paper);border-radius:0 8px 8px 0;font-size:14px;overflow-wrap:anywhere}
+.wr-reason b{color:var(--green)}
+/* the student card, a size up for a phone held at arm's length */
+.wr-card .aui-q{overflow-wrap:anywhere;padding:16px}
+.wr-card .aui-q__stem{font-size:19px}
+.wr-card .aui-q__text{font-size:17px}
+.wr-card .aui-q__block dd{font-size:17px}
+.wr-card .aui-q__steps li{animation:none}
+.wr-card .aui-q__choice{grid-template-columns:36px minmax(0,1fr)}
+.wr-note{max-width:860px;margin:0 auto}
+.wr-note label{display:block;font-size:15px;font-weight:600;margin:0 0 6px}
+.wr-note textarea{width:100%;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;margin:0 0 8px}
+.wr-dock__two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wr-end h2{margin:0 0 6px;font-size:22px}
+.wr-end p{margin:0 0 10px}
+.wr-end ul{margin:0 0 12px;padding-left:1.2em}
+.wr-end li{margin:0 0 6px;overflow-wrap:anywhere}
+.wr-end .br-row{margin-top:6px}
+.wr-end .br-btn{min-height:48px}
+.wr-end code{font-size:13px;overflow-wrap:anywhere}
+.wr-ok{color:var(--ok)}
+.wr-back-txt{color:var(--bad)}
+.wr-dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(13,32,24,.08);z-index:5}
+.wr-dock__in{max-width:860px;margin:0 auto;display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:stretch}
+.wr-big{min-height:56px;font-size:18px;padding:12px 10px}
+.wr-back{min-height:56px;padding:8px 12px;font-size:14px}
+.wr-hint{margin:6px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+@media (min-width:900px){.wr-hint{display:none}.wr-top h1{font-size:26px}.wr-top .br-lede{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.wr-card,.wr-bar i{transition:none}}
