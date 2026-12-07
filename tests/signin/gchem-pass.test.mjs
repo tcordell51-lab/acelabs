@@ -29,7 +29,7 @@ const gchem = { sub: 'ALABCDEFGHJK', src: 'email', acct: 'ALABCDEFGHJK', plan: '
 const GCHEM_OPEN = ['/gc/', '/gc', '/gc/guacamole/', '/gc/vsepr/', '/data/gchem.json', '/tools/gc/trends.html', '/tools/gc/trends-data.json', '/tools/gc/lewis-sandbox.html', '/tools/gc/lewis-molecules.json'];
 // not yet audited: stay closed to the Gen Chem pass (rule 1, polished core only)
 const GCHEM_UNAUDITED = ['/tools/gc/', '/tools/gc/index.html', '/tools/gc/traps.html', '/tools/gc/traps-library.json', '/tools/gc/recognition-lab.html', '/tools/gc/recognition-stimuli.json', '/tools/gchem/', '/games/gchem.json'];
-const OTHER_LOCKED = ['/oc/vsepr-not-here/', '/tools/ochem/', '/tools/organic/', '/shared/ochem-bank.js', '/tools/bio/', '/tools/qr/', '/shared/dat-mock-tests.js', '/prometric-mock.html'];
+const OTHER_LOCKED = ['/oc/vsepr-not-here/', '/tools/ochem/', '/tools/organic/', '/tools/bio/', '/tools/qr/', '/shared/dat-mock-tests.js', '/prometric-mock.html'];
 
 const PRICES = { price_ALL: 24900, price_OCHEM: 9900, price_GCHEM: 9900, price_UPGRADE: 15000 };
 function fakeStripe(sessions = {}, amounts = PRICES) {
@@ -65,6 +65,8 @@ test('scope gchem opens the Gen Chem hub, the audited bank and the bank-free lab
 test('scope gchem keeps unaudited Gen Chem banks and every other section closed', async () => {
   for (const p of GCHEM_UNAUDITED) await denied(p, gchem);
   for (const p of OTHER_LOCKED) await denied(p, gchem);
+  // the unaudited OChem banks are held back from every student (UNRELEASED_FILES in ace-access.mjs): 404, not a pass offer
+  assert.deepEqual(await go(await cookieReq('/shared/ochem-bank.js', gchem)), { action: 'deny', status: 404, body: { error: 'not_released' } });
   assert.deepEqual(await go(await cookieReq('/data/ochem.json', gchem)), { action: 'rewrite', to: '/data/free/sample-ochem.json' });
   assert.deepEqual(await go(await cookieReq('/data/bio.json', gchem)), { action: 'rewrite', to: '/data/free/sample-bio.json' });
   assert.equal(SCOPES.gchem.some((p) => p.startsWith('/data/free/')), false, 'the sample is never inside the paid scope');
@@ -75,7 +77,8 @@ test('scope gchem keeps unaudited Gen Chem banks and every other section closed'
 test('scope gchem: the private ace-bank-gchem stays hidden; ends with its window', async () => {
   const all = ['bio', 'gchem', 'ochem', 'qr'];
   assert.deepEqual(bankSections({ ent: ['gchem', 'free-account'] }, all), [], 'no private section until ace-bank-gchem is audited');
-  assert.deepEqual(bankSections({ ent: ['gchem', 'ochem', 'free-account'] }, all), ['ochem']);
+  // ace-bank-ochem is not audited either: no student gets it yet (UNRELEASED_BANK_SECTIONS)
+  assert.deepEqual(bankSections({ ent: ['gchem', 'ochem', 'free-account'] }, all), []);
   const ended = { ...gchem, until: NOW - 1 };
   assert.deepEqual(await go(await cookieReq('/data/gchem.json', ended)), { action: 'rewrite', to: '/data/free/sample-gchem.json' });
   assert.deepEqual(subjectScopes(ended, NOW), []);

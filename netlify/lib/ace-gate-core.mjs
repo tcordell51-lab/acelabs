@@ -13,7 +13,7 @@
 //   - a signed-in free account opens FREE_ACCOUNT_PAGES and gets the SAMPLE_FORMS banks
 //   - a signed-in visitor without the pass who opens a locked page goes to /pass/, not /sign-in/
 // With it off, every answer is exactly what it was before accounts existed.
-import { classify, entitled, effectiveEnt, isPagePath, pageKey, safeNext, FREE_FORMS, FREE_ACCOUNT_PAGES, SAMPLE_FORMS, COACH_PREFIX, normalize } from './ace-access.mjs';
+import { classify, entitled, effectiveEnt, isPagePath, pageKey, safeNext, unreleased, FREE_FORMS, FREE_ACCOUNT_PAGES, SAMPLE_FORMS, COACH_PREFIX, normalize } from './ace-access.mjs';
 import { sessionFromRequest, signInEnabled, accountsEnabled, STUDENT_ID } from './ace-token.mjs';
 
 export const SESSION_SCRIPT = '/sign-in/ace-session.js?v=2';
@@ -59,6 +59,13 @@ export async function decide(request, env, { now } = {}) {
     if (session && (session.role === 'master' || session.role === 'coach') && entitled(session, path, t)) return page ? { action: 'pass', html: true, private: true, session } : { action: 'pass', private: true, session };
     if (page) return { action: 'redirect', location: '/sign-in/?next=' + back };
     return { action: 'deny', status: session ? 403 : 401, body: { error: session ? 'coach_only' : 'sign_in_required' } };
+  }
+
+  // held back from students until audited (UNRELEASED_* in ace-access.mjs); coaches and Thomas still open it
+  const held = unreleased(path);
+  if (held && session && session.role !== 'master' && session.role !== 'coach') {   // signed out: the usual 401 / sign-in below
+    if (held.page) return { action: 'redirect', location: held.page };
+    return { action: 'deny', status: 404, body: { error: 'not_released' } };
   }
 
   if (session && entitled(session, path, t)) return page ? { action: 'pass', html: true, private: true, session } : { action: 'pass', private: true, session };

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // QR is one section in two banks: 7 + 3 = 10.
 export const PER_BANK = { 'bio.json': 10, 'gchem.json': 10, 'ochem.json': 10, 'qr-climb.json': 7, 'qr-dat.json': 3 };
-export const WALK_FILES = ['scripts/bank/out/gchem-explanations-standard.json', 'scripts/bank/out/qr-explanations-standard.json', 'scripts/free-sample-walks.json'];
+export const WALK_FILES = ['scripts/bank/out/gchem-explanations-standard.json', 'scripts/bank/out/qr-explanations-standard.json', 'scripts/bank/out/ochem-explanations-standard.json', 'scripts/free-sample-walks.json'];
 /** Items that must not be sampled, with the reason (fix the item in the bank, then take it off). */
 export const DEFECTIVE = Object.freeze({
   // the NMR data (3H t, 3H s, 2H q: 8 H) fits 2-butanone, not C5H10O; no choice matches it

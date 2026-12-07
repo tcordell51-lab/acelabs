@@ -117,11 +117,13 @@ const OC_NAMES = { 'mech-sne': 'Substitution and elimination', 'stereo-rs': 'Ste
   'arom-eas': 'Aromaticity and EAS', 'alc-eth': 'Alcohols and ethers', carbonyl: 'Carbonyl chemistry', acids: 'Carboxylic acids and derivatives', amines: 'Amines',
   'spec-ir-nmr': 'IR and NMR', synth: 'Synthesis', lab: 'Lab techniques', 'mech-arrows': 'Arrow pushing', 'ab-ochem': 'Acids and bases in OChem' };
 const DAT = JSON.parse(read('scripts/dat-mock-bank.json'));
+// Near-duplicate groups (scripts/bank/ochem-dedupe.json, Thomas 2026-11-23): hidden ids stay out of data/ochem.json.
+const OC_HIDDEN = new Set(JSON.parse(read('scripts/bank/ochem-dedupe.json')).groups.flatMap((g) => g.hide));
 function ochem() {
   const out = [], skipped = [];
   for (const q of DAT.ochem || []) {
     // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
-    if (q._quarantine || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
+    if (q._quarantine || OC_HIDDEN.has(q.id) || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
     out.push({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
       stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
   }

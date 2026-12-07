@@ -25,7 +25,9 @@ const go = (r, env = ACC) => decide(r, env, { now: NOW });
 const cookieReq = async (p, claims) => req(p, { headers: { cookie: `${SESSION_COOKIE}=${await sessionToken(claims)}` } });
 const ochem = { sub: 'ALABCDEFGHJK', src: 'email', acct: 'ALABCDEFGHJK', plan: 'ochem', ent: ['ochem', 'free-account'], until: NOW + 30 * 86400 };
 
-const OCHEM_LOCKED = ['/oc/', '/oc', '/oc/3d/', '/tools/ochem/', '/tools/ochem/tree/', '/tools/ochem/summit/', '/tools/organic/', '/data/ochem.json', '/data/oc-3d.json', '/shared/ochem-bank.js', '/games/ochem-bank-1000.js'];
+const OCHEM_LOCKED = ['/oc/', '/oc', '/oc/3d/', '/tools/ochem/', '/tools/ochem/decide/', '/tools/organic/', '/data/ochem.json', '/data/oc-3d.json'];
+const HELD_FILES = ['/shared/ochem-bank.js', '/games/ochem-bank-1000.js'];   // not audited: hidden from every student
+const HELD_PAGES = ['/tools/ochem/summit/', '/tools/ochem/tree/'];
 const OTHER_LOCKED = ['/gc/vsepr/', '/tools/gchem/', '/tools/bio/', '/tools/qr/', '/tools/mock/full.html', '/shared/dat-mock-tests.js', '/tools/rc/data/bank.js', '/prometric-mock.html'];
 
 const PRICES = { price_ALL: 24900, price_OCHEM: 9900, price_UPGRADE: 15000 };
@@ -61,10 +63,8 @@ test('scope ochem opens every OChem bank and tool, and nothing else', async () =
 
 test('without scope ochem the OChem banks stay locked; the free 10-question OChem sample stays free', async () => {
   const free = { ...ochem, plan: 'free', ent: ['free-account'] };
-  for (const p of ['/data/ochem.json', '/shared/ochem-bank.js', '/games/ochem-bank-1000.js']) {
-    assert.equal((await go(await cookieReq(p, free))).status === 402 || (await go(await cookieReq(p, free))).action === 'rewrite', true, p);
-    assert.equal((await go(req(p))).status === 401 || (await go(req(p))).action === 'rewrite', true, p);
-  }
+  for (const p of HELD_FILES) assert.equal((await go(await cookieReq(p, free))).status, 404, p);
+  for (const p of ['/data/ochem.json', ...HELD_FILES]) assert.equal((await go(req(p))).status, 401, 'signed out: ' + p);
   assert.deepEqual(await go(await cookieReq('/data/ochem.json', free)), { action: 'rewrite', to: '/data/free/sample-ochem.json' });
   assert.ok(FREE_FILES.includes('/data/free/sample-ochem.json'));
   assert.equal((await go(req('/data/free/sample-ochem.json'))).action, 'pass', 'signed out: the sample is a free file');
@@ -74,7 +74,7 @@ test('without scope ochem the OChem banks stay locked; the free 10-question OChe
 
 test('scope ochem ends with its window: the same session falls back to the free account', async () => {
   const ended = { ...ochem, until: NOW - 1 };
-  assert.equal((await go(await cookieReq('/games/ochem-bank-1000.js', ended))).status, 402);
+  assert.equal((await go(await cookieReq('/data/oc-3d.json', ended))).status, 402);
   assert.deepEqual(await go(await cookieReq('/data/ochem.json', ended)), { action: 'rewrite', to: '/data/free/sample-ochem.json' });
   assert.deepEqual(subjectScopes(ended, NOW), []);
   assert.equal(entitled({ ent: ['ochem'] }, '/oc'), true, 'the bare folder address opens too');
@@ -84,8 +84,9 @@ test('scope ochem ends with its window: the same session falls back to the free 
 
 test('private-bank sections and full-length forms follow the scope', () => {
   const all = ['bio', 'gchem', 'ochem', 'qr'];
-  assert.deepEqual(bankSections({ ent: ['all'] }, all), all);
-  assert.deepEqual(bankSections({ ent: ['ochem', 'free-account'] }, all), ['ochem']);
+  // ace-bank-ochem is not audited: no student gets it yet, pass or comp (UNRELEASED_BANK_SECTIONS)
+  assert.deepEqual(bankSections({ ent: ['all'] }, all), ['bio', 'gchem', 'qr']);
+  assert.deepEqual(bankSections({ ent: ['ochem', 'free-account'] }, all), []);
   assert.deepEqual(bankSections({ ent: ['free-account'] }, all), []);
 });
 
@@ -231,4 +232,15 @@ test('session status: the pass page learns the two prices, the upgrade price and
   assert.deepEqual(full.scopes, ['all']);
   const off = await (await handleSession(await cookieReq('/.netlify/functions/ace-session', ochem), { env: ON, now: NOW })).json();
   assert.equal(off.plans, undefined, 'nothing about prices while accounts are off');
+});
+
+test('unaudited OChem banks are hidden from every student, pass or comp; coaches still open them', async () => {
+  const students = [ochem, { ...ochem, plan: 'pass', ent: ['all'] }, { sub: 'S35', role: 'student', ent: ['all'], src: 'portal' }];
+  for (const s of students) {
+    for (const p of HELD_FILES) assert.deepEqual(await go(await cookieReq(p, s)), { action: 'deny', status: 404, body: { error: 'not_released' } }, p);
+    for (const p of HELD_PAGES) assert.deepEqual(await go(await cookieReq(p, s)), { action: 'redirect', location: '/oc/' }, p);
+    assert.equal((await go(await cookieReq('/data/ochem.json', s))).private, true, 'the audited core is served');
+  }
+  const coach = { sub: 'ALCOACHCOACH', role: 'master', src: 'email', ent: ['all'] };
+  for (const p of [...HELD_FILES, ...HELD_PAGES]) assert.equal((await go(await cookieReq(p, coach))).private, true, 'coach: ' + p);
 });

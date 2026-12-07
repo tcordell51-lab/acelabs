@@ -94,7 +94,7 @@ for (const f of ['bio', 'gchem', 'ochem', 'qr-dat', 'qr-climb', 'qr-topics']) {
 }
 /* Walk-throughs written to the explanation standard (answer, steps, traps, check). */
 const walk = new Map();
-for (const f of ['scripts/bank/out/gchem-explanations-standard.json', 'scripts/bank/out/qr-explanations-standard.json', 'scripts/free-sample-walks.json']) {
+for (const f of ['scripts/bank/out/gchem-explanations-standard.json', 'scripts/bank/out/qr-explanations-standard.json', 'scripts/bank/out/ochem-explanations-standard.json', 'scripts/free-sample-walks.json']) {
   if (has(f)) for (const r of json(f).records) if (r.status === 'rewritten' && r.explain) walk.set(r.id, r);
 }
 const LET = ['A', 'B', 'C', 'D', 'E'];

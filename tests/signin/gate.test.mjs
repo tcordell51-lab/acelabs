@@ -47,7 +47,9 @@ test('signed out: a locked page goes to the sign-in page and back', async () => 
 });
 
 test('signed in: locked pages and banks are served, marked private', async () => {
-  for (const p of ['/tools/mock/full.html', ...BANKS, '/scripts/dat-mock-bank.json']) { const d = await go(await signedIn(p)); assert.equal(d.action, 'pass', p); assert.equal(d.private, true, p); }
+  const held = ['/games/ochem-bank-1000.js', '/shared/ochem-bank.js'];   // not released to students (ace-access UNRELEASED_FILES)
+  for (const p of ['/tools/mock/full.html', ...BANKS.filter((b) => !held.includes(b)), '/scripts/dat-mock-bank.json']) { const d = await go(await signedIn(p)); assert.equal(d.action, 'pass', p); assert.equal(d.private, true, p); }
+  for (const p of held) assert.deepEqual(await go(await signedIn(p)), { action: 'deny', status: 404, body: { error: 'not_released' } }, p);
 });
 
 test('a forged or expired cookie is a signed-out visitor', async () => {
