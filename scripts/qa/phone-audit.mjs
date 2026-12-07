@@ -42,7 +42,7 @@ const exe = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' };
 const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
-const DESKTOP_PAGES = ['/', '/labs/', '/tests/', '/repair/', '/progress/', '/plan/', '/see/', '/tools/ochem/summit/', '/tools/minitests/', '/tools/gchem/', '/diagnostic.html'];
+const DESKTOP_PAGES = ['/oc/topic/?t=mech-sne', '/oc/topic/?t=mech-sne&preview=relearn', '/', '/labs/', '/tests/', '/repair/', '/progress/', '/plan/', '/see/', '/tools/ochem/summit/', '/tools/minitests/', '/tools/gchem/', '/diagnostic.html'];
 
 // Every tracked page a student can reach. Pages the site redirects away (internal material) drop
 // out by themselves: the audit skips an address that lands somewhere else.
@@ -53,7 +53,7 @@ function pages() {
   return files.map((f) => '/' + f.replace(/(^|\/)index\.html$/, '$1')).sort();
 }
 // Addresses that are a page state, not a file.
-const EXTRA = ['/gc/?check=buffers', '/gc/?run=daily', '/bio/?run=daily', '/oc/?run=daily', '/qr/drill/?run=daily', '/oc/models/?m=newman', '/oc/models/?m=chair', '/oc/models/?m=stereo', '/oc/models/?m=sn2', '/oc/models/?m=e2', '/oc/models/?m=benzene', '/oc/chalk/?t=chair-flip'];
+const EXTRA = ['/oc/topic/?t=mech-sne&preview=relearn', '/gc/?check=buffers', '/gc/?run=daily', '/bio/?run=daily', '/oc/?run=daily', '/qr/drill/?run=daily', '/oc/models/?m=newman', '/oc/models/?m=chair', '/oc/models/?m=stereo', '/oc/models/?m=sn2', '/oc/models/?m=e2', '/oc/models/?m=benzene', '/oc/chalk/?t=chair-flip', '/oc/topic/?t=mech-sne', '/oc/topic/?t=stereo-rs', '/oc/topic/?t=lab'];
 
 /* ------------------------------------------------------------------------------------------ */
 /* In the page                                                                                  */

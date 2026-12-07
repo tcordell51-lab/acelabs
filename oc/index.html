@@ -6,7 +6,8 @@
 <title>Organic Chemistry · Ace Labs</title>
 <link rel="icon" type="image/svg+xml" href="/shared/ace-dat-mark.svg">
 <link rel="stylesheet" href="/shared/ace-ui.css?v=9">
-<style>.aui .aui-btn--sm { min-height: 44px; }</style>
+<style>.aui .aui-btn--sm { min-height: 44px; }
+.aui .aui-topic__link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }</style>
 </head>
 <body class="aui">
 <main class="aui-wrap aui-stack" id="main">
@@ -56,7 +57,7 @@
 
     <section class="aui-stack" aria-labelledby="t-title">
       <h2 class="aui-h2" id="t-title">Practice</h2>
-      <p class="aui-small">Pick a topic, or start a set near your level. A 5 question quick check marks a topic mastered at 4 of 5. Every miss goes into Repair.</p>
+      <p class="aui-small">Tap a topic name to learn it: the must-know list, the board and the traps. Pick a topic to practice, or start a set near your level. A 5 question quick check marks a topic mastered at 4 of 5. Every miss goes into Repair.</p>
       <div class="aui-card aui-card--flat"><ul class="aui-list" id="topics"></ul></div>
     </section>
 
@@ -76,12 +77,16 @@
 <script src="/shared/ace-mastery.js?v=1"></script>
 <script src="/shared/ace-visuals.js?v=11"></script>
 <script src="/shared/ace-plan.js?v=2"></script>
-<script src="/shared/ace-question.js?v=11"></script>
+<script src="/shared/ace-question.js?v=13"></script>
 <script src="/shared/ace-set.js?v=5"></script>
-<script src="/shared/ace-hub.js?v=3"></script>
+<script src="/shared/oc-topics.js?v=2"></script>
+<script src="/shared/oc-relearn.js?v=1"></script>
+<script src="/shared/ace-relearn.js?v=1"></script>
+<script src="/shared/ace-hub.js?v=4"></script>
 <script src="/shared/ace-ui.js?v=7" defer></script>
 <script>
 AceHub.init({ section: 'ochem', name: 'OChem', bank: '/data/ochem.json', home: '/oc/', setSize: 10, topicSize: 8, src: 'oc-hub',
+  topicHref: function (t) { return window.AceOcTopics && AceOcTopics.get(t) ? AceOcTopics.href(t, 'hub') : null; },
   lede: function (count, topics) { return count + ' questions across ' + topics + ' topics. Every question has five choices and a worked reason, and every miss goes into Repair.'; } });
 </script>
 <script src="/shared/ace-tabs.js?v=5" defer></script>

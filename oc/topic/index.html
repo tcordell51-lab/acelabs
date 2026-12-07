@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OChem topic · Ace Labs</title>
+<meta name="description" content="One Organic Chemistry topic on one page: what you must know, what is nice to know, the board that draws it, the traps, and practice.">
+<link rel="icon" type="image/svg+xml" href="/shared/ace-dat-mark.svg">
+<link rel="stylesheet" href="/shared/ace-ui.css?v=9">
+<link rel="stylesheet" href="/shared/ace-board.css?v=4">
+<style>
+  /* The topic page (2026-12-07). Picture first, phone first. Everything is drawn from
+     shared/oc-topics.js by the script at the bottom; this file holds no topic words. */
+  .tp { display: grid; gap: var(--aui-7); overflow-x: clip; }   /* the tilted header board must not widen the page */
+  .tp-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--aui-t-sm); text-decoration: none; }
+  .tp-back:hover { text-decoration: underline; }
+  .tp sub, .tp sup { font-size: .72em; line-height: 0; }
+
+  /* header */
+  .tp-head { display: grid; gap: var(--aui-5); align-items: center; grid-template-areas: "top" "hero" "you"; }
+  .tp-head__text { display: grid; gap: var(--aui-3); min-width: 0; grid-area: top; }
+  .tp-head__you { display: grid; gap: var(--aui-3); min-width: 0; grid-area: you; }
+  .tp-head > #hero { grid-area: hero; min-width: 0; }
+  .tp-h1 { font-family: var(--aui-display); font-weight: 600; font-size: 36px; line-height: 1.06; letter-spacing: -.01em; margin: 0; }
+  .tp-asks { font-size: var(--aui-t-lg); line-height: 1.45; color: var(--aui-ink-2); margin: 0; max-width: 46ch; }
+  .tp-status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--aui-3) var(--aui-4); align-items: center; padding: var(--aui-4); background: var(--aui-paper); border: 1px solid var(--aui-line); border-radius: var(--aui-r); }
+  .tp-status__lines { display: grid; gap: 2px; min-width: 0; }
+  .tp-status__lines b { font-size: var(--aui-t-md); }
+  .tp-status__lines span { font-size: var(--aui-t-sm); color: var(--aui-ink-2); }
+  .tp-status .aui-meter { grid-column: 1 / -1; }
+  .tp-hero { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .tp-hero .bd-board { pointer-events: none; transform: rotate(-.6deg); }
+  .tp-hero__cap { display: flex; align-items: center; justify-content: space-between; gap: var(--aui-3); margin-top: var(--aui-3); font-weight: 700; font-size: var(--aui-t-sm); min-height: 44px; }
+  .tp-hero__cap span:last-child { color: var(--aui-gold-ink); white-space: nowrap; }
+  .tp-art svg { display: block; width: 100%; height: auto; }
+  @media (min-width: 900px) {
+    .tp-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--aui-4) var(--aui-7); grid-template-areas: "top hero" "you hero"; }
+    .tp-head__text { align-self: end; } .tp-head__you { align-self: start; }
+    .tp-h1 { font-size: 52px; }
+  }
+
+  /* section heads */
+  .tp-sec { display: grid; gap: var(--aui-4); min-width: 0; }
+  .tp-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--aui-2) var(--aui-3); }
+  .tp-h2 { font-family: var(--aui-display); font-weight: 600; font-size: 30px; line-height: 1.12; margin: 0; }
+  .tp-sub { font-size: var(--aui-t-sm); color: var(--aui-ink-2); margin: 0; flex-basis: 100%; }
+  @media (min-width: 900px) { .tp-h2 { font-size: 38px; } }
+  .tp-draft { display: inline-flex; align-items: center; min-height: 24px; padding: 1px 10px; border-radius: var(--aui-r-pill); border: 1px dashed var(--aui-line-2); color: var(--aui-ink-2); font: 700 13px/1.4 var(--aui-font); letter-spacing: .02em; background: transparent; }
+  .tp-from { display: inline-block; margin-top: var(--aui-2); font: 700 13px/1.3 var(--aui-font); letter-spacing: .06em; text-transform: uppercase; color: var(--aui-gold-ink); }
+
+  /* must know: the big cards */
+  .tp-must { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--aui-3); counter-reset: must; }
+  .tp-must > li { counter-increment: must; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--aui-4); align-items: start; padding: var(--aui-5) var(--aui-4); background: #FDFCF8; border: 2px solid #d9d2c3; border-radius: 16px; box-shadow: var(--aui-shadow); }
+  .tp-must > li::before { content: counter(must); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50% 46% 52% 48%; border: 3px solid var(--aui-forest); color: var(--aui-forest); font: 700 24px/1 "Kalam ACE", var(--aui-font); padding-top: 3px; box-sizing: border-box; transform: rotate(-4deg); }
+  .tp-must > li:nth-child(even)::before { transform: rotate(3deg); border-color: var(--aui-gold-ink); color: var(--aui-gold-ink); }
+  .tp-must__t { font-size: 20px; line-height: 1.36; font-weight: 600; margin: 0; }
+  @media (min-width: 900px) {
+    .tp-must { grid-template-columns: 1fr 1fr; gap: var(--aui-4); }
+    .tp-must > li { padding: var(--aui-5); }
+    .tp-must > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tp-must__t { font-size: 22px; }
+  }
+  @keyframes tp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .tp-must > li, .tp-trap { animation: tp-rise .45s ease-out both; animation-delay: calc(var(--k, 0) * 70ms); }
+  @media (prefers-reduced-motion: reduce) { .tp-must > li, .tp-trap { animation: none; } }
+
+  /* like to know: quieter, folded on a phone */
+  .tp-fold { border: 1px solid var(--aui-line); border-radius: var(--aui-r); background: transparent; }
+  .tp-fold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: var(--aui-2) var(--aui-3); min-height: 56px; padding: var(--aui-3) var(--aui-4); }
+  .tp-fold > summary::-webkit-details-marker { display: none; }
+  .tp-fold > summary::after { content: 'Show'; margin-left: auto; font: 700 var(--aui-t-sm)/1 var(--aui-font); color: var(--aui-forest); padding: 8px 14px; border: 1.5px solid var(--aui-line-2); border-radius: var(--aui-r-pill); }
+  .tp-fold[open] > summary::after { content: 'Hide'; }
+  .tp-fold__title { font-family: var(--aui-display); font-weight: 600; font-size: 24px; line-height: 1.15; }
+  .tp-fold__note { font-size: var(--aui-t-sm); color: var(--aui-ink-2); flex-basis: 100%; }
+  .tp-fold__body { padding: 0 var(--aui-4) var(--aui-4); }
+  .tp-like { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .tp-like > li { padding: var(--aui-3) 0; border-top: 1px solid var(--aui-line); font-size: var(--aui-t-md); line-height: 1.5; color: var(--aui-ink-2); }
+  .tp-like > li .tp-from { display: block; }
+  @media (min-width: 900px) { .tp-like { grid-template-columns: 1fr 1fr; column-gap: var(--aui-6); } }
+
+  /* see it */
+  .tp-see { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--aui-4); }
+  @media (min-width: 700px) { .tp-see { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .tp-see[data-n="3"], .tp-see[data-n="5"], .tp-see[data-n="6"] { grid-template-columns: 1fr 1fr 1fr; } }
+  .tp-talk { background: var(--aui-paper); border: 1px solid var(--aui-line); border-radius: var(--aui-r); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .tp-talk__art { display: block; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--aui-line); background: #fdfbf6; cursor: pointer; aspect-ratio: 720 / 400; overflow: hidden; position: relative; }
+  .tp-talk__art::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(to bottom, rgba(253,251,246,0), #fdfbf6 88%); }
+  .tp-talk__art .bd-board { pointer-events: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; }
+  .tp-art [data-step] { display: inline !important; }
+  .tp-talk__body { padding: var(--aui-3) var(--aui-4) var(--aui-4); display: grid; gap: 6px; flex: 1; align-content: start; }
+  .tp-talk__kind { font: 700 13px/1.3 var(--aui-font); letter-spacing: .1em; text-transform: uppercase; color: var(--aui-gold-ink); margin: 0; }
+  .tp-talk__kind span { color: var(--aui-forest); margin-left: 8px; }
+  .tp-talk__title { font: 700 var(--aui-t-lg)/1.25 var(--aui-display); margin: 0; }
+  .tp-talk__sub { font-size: var(--aui-t-sm); margin: 0; color: var(--aui-ink-2); }
+  .tp-talk__acts { display: flex; flex-wrap: wrap; gap: var(--aui-2); margin-top: 6px; }
+  .tp-more { display: flex; flex-wrap: wrap; gap: var(--aui-2); align-items: center; }
+  .tp-more__label { font: 700 13px/1.3 var(--aui-font); letter-spacing: .1em; text-transform: uppercase; color: var(--aui-ink-2); flex-basis: 100%; margin: 0; }
+  .tp .aui-btn { min-height: 44px; }
+
+  /* watch Thomas teach it */
+  .tp-clip { display: grid; gap: var(--aui-3); padding: var(--aui-5); border-radius: var(--aui-r-lg); background: var(--aui-forest); color: var(--aui-cream); }
+  .tp-clip .acl-clip { display: grid; gap: var(--aui-2); }
+  .tp-clip .acl-clip__title { font: 600 24px/1.2 var(--aui-display); margin: 0; color: var(--aui-cream); }
+  .tp-clip .acl-clip__hook, .tp-clip .acl-clip__msg { font-size: var(--aui-t-md); margin: 0; color: #e7e2d6; }
+  .tp-clip .acl-clip__tag { justify-self: start; font: 700 13px/1.3 var(--aui-font); letter-spacing: .1em; text-transform: uppercase; color: var(--aui-gold-hi); border: 1px dashed var(--aui-gold-hi); border-radius: var(--aui-r-pill); padding: 3px 12px; margin: 0; }
+  .tp-clip .acl-clip__play, .tp-clip .acl-clip__cta { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 20px; border-radius: var(--aui-r-pill); border: 0; background: var(--aui-gold); color: var(--aui-ink); font: 700 var(--aui-t-md)/1.2 var(--aui-font); text-decoration: none; cursor: pointer; }
+  .tp-clip .acl-clip__frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--aui-r); background: #000; }
+
+  /* traps */
+  .tp-traps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--aui-3); }
+  @media (min-width: 900px) { .tp-traps { grid-template-columns: 1fr 1fr; gap: var(--aui-4); } .tp-traps > li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  .tp-trap { display: grid; gap: var(--aui-2); padding: var(--aui-4); background: var(--aui-paper); border: 1px solid var(--aui-line); border-left: 6px solid var(--aui-gold); border-radius: var(--aui-r); }
+  .tp-trap__name { font: 700 var(--aui-t-lg)/1.25 var(--aui-font); margin: 0; }
+  .tp-trap dl { margin: 0; display: grid; gap: var(--aui-2); }
+  .tp-trap dt { font: 700 13px/1.3 var(--aui-font); letter-spacing: .08em; text-transform: uppercase; color: var(--aui-ink-2); }
+  .tp-trap dd { margin: 0; font-size: var(--aui-t-md); line-height: 1.45; }
+  .tp-trap dd.tp-trap__why { font-weight: 600; }
+
+  /* practice */
+  .tp-go { display: grid; gap: var(--aui-3); }
+  @media (min-width: 700px) { .tp-go { grid-template-columns: 1fr 1fr 1fr; } }
+  .tp-go a { display: grid; gap: 4px; align-content: start; padding: var(--aui-4); min-height: 96px; border-radius: var(--aui-r); border: 1.5px solid var(--aui-forest); text-decoration: none; background: var(--aui-paper); color: var(--aui-ink); }
+  .tp-go a:first-child { background: var(--aui-forest); color: var(--aui-cream); }
+  .tp-go a b { font-size: var(--aui-t-lg); }
+  .tp-go a span { font-size: var(--aui-t-sm); }
+  .tp-go a:not(:first-child) span { color: var(--aui-ink-2); }
+  .tp-go a:first-child span { color: #e7e2d6; }
+
+  /* for tutors */
+  .tp-teach { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--aui-3); counter-reset: teach; }
+  .tp-teach > li { counter-increment: teach; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--aui-3); align-items: start; padding-top: var(--aui-3); border-top: 1px solid var(--aui-line); }
+  .tp-teach > li::before { content: counter(teach); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--aui-forest); color: var(--aui-cream); font: 700 15px/1 var(--aui-font); }
+  .tp-teach__b { display: grid; gap: 4px; min-width: 0; }
+  .tp-teach__h { font-weight: 700; margin: 0; }
+  .tp-teach__h small { font: 700 13px/1.3 var(--aui-font); color: var(--aui-gold-ink); margin-left: 8px; white-space: nowrap; }
+  .tp-teach__p { margin: 0; font-size: var(--aui-t-md); color: var(--aui-ink-2); }
+  .tp-teach__p b { color: var(--aui-ink); }
+  .tp-teach .aui-btn { justify-self: start; margin-top: 4px; }
+
+  /* the chooser, when no topic is named */
+  .tp-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--aui-3); }
+  @media (min-width: 700px) { .tp-pick { grid-template-columns: 1fr 1fr; } }
+  .tp-pick a { display: grid; gap: 4px; padding: var(--aui-4); min-height: 44px; background: var(--aui-paper); border: 1px solid var(--aui-line); border-radius: var(--aui-r); text-decoration: none; color: var(--aui-ink); }
+  .tp-pick a b { font-size: var(--aui-t-lg); }
+  .tp-pick a span { font-size: var(--aui-t-sm); color: var(--aui-ink-2); }
+</style>
+</head>
+<body class="aui">
+<main class="aui-wrap" id="main">
+  <a class="tp-back" href="/oc/">Organic Chemistry</a>
+  <div class="tp" id="page"><p class="aui-lede" id="boot">Loading the topic.</p></div>
+  <noscript><p class="aui-lede">This page draws itself with JavaScript. Turn it on, or go back to <a href="/oc/">Organic Chemistry</a>.</p></noscript>
+</main>
+<script src="/shared/ace-record.js?v=7"></script>
+<script src="/shared/ace-mastery.js?v=1"></script>
+<script src="/shared/ace-visuals.js?v=11"></script>
+<script src="/shared/ace-board.js?v=8"></script>
+<script src="/shared/boards/oc.js?v=2"></script>
+<script src="/shared/boards/oc2.js?v=2"></script>
+<script src="/shared/boards/oc3.js?v=1"></script>
+<script src="/shared/ace-clips.js?v=1"></script>
+<script src="/shared/oc-topics.js?v=2"></script>
+<script src="/shared/ace-question.js?v=13"></script>
+<script src="/shared/oc-relearn.js?v=1"></script>
+<script src="/shared/ace-relearn.js?v=1"></script>
+<script src="/shared/ace-ui.js?v=7" defer></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.AceOcTopics, B = window.AceBoard, M = window.AceMastery, R = window.AceRecord, C = window.AceClips;
+  var SECTION = 'ochem', params = new URLSearchParams(location.search), key = params.get('t') || '', from = params.get('from') || '';
+  var page = document.getElementById('page');
+  var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var wide = !!(window.matchMedia && matchMedia('(min-width: 900px)').matches);
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  /* chemistry marks: _{x} is a subscript, ^{x} a superscript. Built as nodes, never as markup. */
+  function rich(node, s) {
+    var re = /([_^])\{([^}]*)\}/g, at = 0, m; s = String(s == null ? '' : s);
+    while ((m = re.exec(s))) {
+      if (m.index > at) node.appendChild(document.createTextNode(s.slice(at, m.index)));
+      node.appendChild(el(m[1] === '_' ? 'sub' : 'sup', null, m[2])); at = m.index + m[0].length;
+    }
+    if (at < s.length) node.appendChild(document.createTextNode(s.slice(at)));
+    return node;
+  }
+  function richEl(tag, cls, s) { return rich(el(tag, cls), s); }
+  function section(id, title, sub, draft) {
+    var sec = el('section', 'tp-sec'); sec.id = id;
+    var head = el('div', 'tp-sec__head'), h = el('h2', 'tp-h2', title); h.id = id + '-t'; sec.setAttribute('aria-labelledby', h.id);
+    head.appendChild(h); if (draft) head.appendChild(draftTag()); if (sub) head.appendChild(el('p', 'tp-sub', sub));
+    sec.appendChild(head); return sec;
+  }
+  function draftTag() { var d = el('span', 'tp-draft', 'Draft, in review'); d.setAttribute('data-draft', 'true'); return d; }
+  function fromTag(x) { return x && typeof x === 'object' && x.src === 'class' ? el('span', 'tp-from', 'From class') : null; }
+  function art(b) {
+    var bd = el('div', 'bd-board tp-art'); bd.innerHTML = b.svg;   // board drawings are files in this repo (shared/boards/)
+    var svg = bd.querySelector('svg'); if (svg) { svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('role'); }
+    return bd;
+  }
+  function openBoard(id) { B.open(id, { from: 'labs', backLabel: 'Back to the topic' }); if (R && R.event) R.event('topic-board', { topic: key, board: id }); }
+
+  /* ---------- no topic named: the list ---------- */
+  function chooser() {
+    document.title = 'OChem topics · Ace Labs';
+    page.textContent = '';
+    var head = el('header', 'tp-head__text'); head.appendChild(el('p', 'aui-kicker', 'Organic Chemistry'));
+    head.appendChild(el('h1', 'tp-h1', 'Pick a topic')); head.appendChild(el('p', 'tp-asks', 'Each topic has its must-know list, the board that draws it, the traps and practice.'));
+    page.appendChild(head);
+    var ul = el('ul', 'tp-pick');
+    T.list().forEach(function (t) { var li = el('li'), a = el('a'); a.href = T.href(t.key); a.appendChild(el('b', null, t.name)); a.appendChild(el('span', null, t.summary)); li.appendChild(a); ul.appendChild(li); });
+    page.appendChild(ul);
+  }
+
+  /* ---------- the page ---------- */
+  function draw(t) {
+    var draft = t.status !== 'approved';
+    document.title = t.name + ' · OChem · Ace Labs';
+    page.textContent = ''; page.setAttribute('data-topic', t.key); page.setAttribute('data-status', t.status);
+
+    /* 1. header: the name, what the DAT asks, the student's own numbers, and the board */
+    var head = el('header', 'tp-head'), text = el('div', 'tp-head__text');
+    text.appendChild(el('p', 'aui-kicker', 'Organic Chemistry topic'));
+    text.appendChild(el('h1', 'tp-h1', t.name));
+    text.appendChild(el('p', 'tp-asks', t.summary));
+    var status = el('div', 'tp-status'); status.id = 'status'; status.setAttribute('aria-label', 'Your numbers for this topic');
+    var you = el('div', 'tp-head__you'); you.appendChild(status);
+    var strip = el('div'); strip.id = 'mastery'; strip.setAttribute('aria-label', 'XP, days in a row and topics mastered'); you.appendChild(strip);
+    var row = el('div', 'aui-row');
+    var qc = el('a', 'aui-btn', 'Quick check'); qc.href = '/oc/?check=' + encodeURIComponent(t.key); qc.setAttribute('data-go', 'check');
+    var see = el('a', 'aui-btn aui-btn--quiet', 'See it drawn'); see.href = '#see';
+    row.appendChild(qc); row.appendChild(see); you.appendChild(row);
+    head.appendChild(text);
+    var heroBoard = B.get(t.teach.open) || B.get((t.lessons || [])[0]);
+    var heroHost = el('div'); heroHost.id = 'hero'; head.appendChild(heroHost); head.appendChild(you);
+    page.appendChild(head);
+    paintStatus(t, status, strip);
+
+    /* 2. must know */
+    var must = section('must', 'Must know', 'Do not walk into the test without these.', draft), ol = el('ol', 'tp-must');
+    t.mustKnow.forEach(function (x, i) {
+      var li = el('li'); li.style.setProperty('--k', i);
+      var box = el('div'); box.appendChild(richEl('p', 'tp-must__t', T.line(x))); var f = fromTag(x); if (f) box.appendChild(f);
+      li.appendChild(box); ol.appendChild(li);
+    });
+    must.appendChild(ol); page.appendChild(must);
+    /* the relearn path (shared/ace-relearn.js): a status on every card, the count, and "Fix my gaps".
+       Nothing is added while the topic's relearn data is a hidden draft. */
+    if (window.AceRelearn && AceRelearn.enabled(t.key)) AceRelearn.decorateTopic({ topic: t.key, list: ol, head: must.firstChild, actions: row });
+
+    /* 3. like to know: quieter, folded on a phone */
+    var like = el('section', 'tp-sec'); like.id = 'like';
+    var fold = el('details', 'tp-fold'); if (wide) fold.open = true;
+    var sum = el('summary'); sum.appendChild(el('span', 'tp-fold__title', 'Like to know')); if (draft) sum.appendChild(draftTag());
+    sum.appendChild(el('span', 'tp-fold__note', 'Sharper, but second. Short on time? Skip this part.'));
+    fold.appendChild(sum);
+    var body = el('div', 'tp-fold__body'), ul = el('ul', 'tp-like');
+    t.likeToKnow.forEach(function (x) { var li = richEl('li', null, T.line(x)); var f = fromTag(x); if (f) li.appendChild(f); ul.appendChild(li); });
+    body.appendChild(ul); fold.appendChild(body); like.appendChild(fold); page.appendChild(like);
+
+    /* 4. see it: the Chalk Talks and whiteboards, opened in place */
+    var seeSec = section('see', 'See it', 'Predict first, watch it drawn, then answer three.');
+    var seeList = el('ul', 'tp-see'); seeSec.appendChild(seeList);
+    var more = el('div', 'tp-more');
+    if ((t.models || []).length) { more.appendChild(el('p', 'tp-more__label', 'Turn it in 3D')); t.models.forEach(function (m) { var a = el('a', 'aui-btn aui-btn--quiet'); a.appendChild(richEl('span', null, m.label)); a.href = m.href; a.setAttribute('data-model', m.href); more.appendChild(a); }); }
+    if ((t.tools || []).length) { more.appendChild(el('p', 'tp-more__label', 'Work it with your hands')); t.tools.forEach(function (m) { var a = el('a', 'aui-btn aui-btn--quiet'); a.appendChild(richEl('span', null, m.label)); a.href = m.href; a.setAttribute('data-tool', m.href); more.appendChild(a); }); }
+    if (more.childNodes.length) seeSec.appendChild(more);
+    page.appendChild(seeSec);
+
+    /* 5. watch Thomas teach it: only when the clip list names this topic */
+    var clipSec = section('watch', 'Watch Thomas teach it'); clipSec.hidden = true; page.appendChild(clipSec);
+    paintClip(t, clipSec);
+
+    /* 6. traps */
+    var traps = section('traps', 'Traps', 'The tempting choice, and the one line that takes it off the table.', draft), tl = el('ul', 'tp-traps');
+    t.traps.forEach(function (x, i) {
+      var li = el('li', 'tp-trap'); li.style.setProperty('--k', i);
+      li.appendChild(richEl('h3', 'tp-trap__name', x.name));
+      var dl = el('dl');
+      dl.appendChild(el('dt', null, 'The tempting choice')); dl.appendChild(richEl('dd', null, x.looks));
+      dl.appendChild(el('dt', null, 'Why it does not hold')); dl.appendChild(richEl('dd', 'tp-trap__why', x.why));
+      li.appendChild(dl); tl.appendChild(li);
+    });
+    traps.appendChild(tl); page.appendChild(traps);
+
+    /* 7. practice: the flows that already exist */
+    var go = section('practice', 'Practice', 'Every miss goes into Repair and comes back on a schedule.'), grid = el('div', 'tp-go');
+    function card(label, note, href, tag) { var a = el('a'); a.href = href; a.setAttribute('data-go', tag); a.appendChild(el('b', null, label)); a.appendChild(el('span', null, note)); grid.appendChild(a); return a; }
+    card('Quick check', '5 questions. 4 of 5 marks the topic mastered.', '/oc/?check=' + encodeURIComponent(t.key), 'check');
+    card('Practice', 'A set of 8 from this topic, untimed, with the reason after each.', '/oc/?topic=' + encodeURIComponent(t.key), 'practice');
+    var open = 0; try { open = (R.missCounts().bySection || {})[SECTION] || 0; } catch (e) { open = 0; }
+    card('Repair' + (open ? ' (' + open + ' open)' : ''), 'Your OChem misses, one at a time, until each one holds.', '/repair/', 'repair');
+    go.appendChild(grid); page.appendChild(go);
+
+    /* 8. for tutors: fifteen minutes, built only from what is on this page */
+    var teachSec = el('section', 'tp-sec'); teachSec.id = 'teach';
+    var tfold = el('details', 'tp-fold'), tsum = el('summary');
+    tsum.appendChild(el('span', 'tp-fold__title', 'Teaching this topic')); if (draft) tsum.appendChild(draftTag());
+    tsum.appendChild(el('span', 'tp-fold__note', 'For tutors: a 15 minute segment in five steps, using only this page.'));
+    tfold.appendChild(tsum);
+    var tbody = el('div', 'tp-fold__body'), steps = el('ol', 'tp-teach'); tbody.appendChild(steps); tfold.appendChild(tbody); teachSec.appendChild(tfold); page.appendChild(teachSec);
+
+    /* the boards: the OChem files are on the page; a board from another section loads the rest */
+    var ids = (t.lessons || []).concat(t.boards || []);
+    function boards() {
+      heroBoard = B.get(t.teach.open) || B.get(ids[0]);
+      if (heroBoard) hero(heroHost, heroBoard);
+      var shown = 0, seen = seenBoards(), marks = {};
+      ids.forEach(function (id) {
+        var b = B.get(id); if (!b) return;
+        shown++;
+        var lesson = (t.lessons || []).indexOf(id) >= 0;
+        var li = el('li', 'tp-talk'); li.id = 'b-' + id; li.setAttribute('data-board', id); li.setAttribute('data-kind', lesson ? 'lesson' : 'board');
+        var a = el('button', 'tp-talk__art'); a.type = 'button'; a.setAttribute('aria-label', 'Open the board: ' + T.text(b.title));
+        var pic = art(b), svg = pic.querySelector('svg'); if (svg) svg.setAttribute('viewBox', '0 20 720 400'); a.appendChild(pic);
+        var bodyEl = el('div', 'tp-talk__body'), kind = el('p', 'tp-talk__kind', lesson ? 'Chalk Talk' : 'Whiteboard'); marks[id] = el('span', null, seen[id] ? 'Seen' : ''); kind.appendChild(marks[id]);
+        bodyEl.appendChild(kind); bodyEl.appendChild(richEl('h3', 'tp-talk__title', b.title)); bodyEl.appendChild(richEl('p', 'tp-talk__sub', b.sub || ''));
+        var acts = el('div', 'tp-talk__acts'), btn = el('button', 'aui-btn' + (lesson ? '' : ' aui-btn--quiet'), lesson ? 'Start the talk' : 'Open the board'); btn.type = 'button';
+        function go2() { openBoard(id); }
+        btn.addEventListener('click', go2); a.addEventListener('click', go2); acts.appendChild(btn); bodyEl.appendChild(acts);
+        li.appendChild(a); li.appendChild(bodyEl); seeList.appendChild(li);
+      });
+      seeList.setAttribute('data-n', String(shown));
+      function repaint() { var s = seenBoards(); Object.keys(marks).forEach(function (id) { marks[id].textContent = s[id] ? 'Seen' : ''; }); }
+      window.addEventListener('focus', repaint); document.addEventListener('click', function () { setTimeout(repaint, 60); });
+      teach(t, steps);
+    }
+    if (ids.some(function (id) { return !B.get(id); }) && B.ready) B.ready(boards); else boards();
+
+    if (R && R.event) R.event('topic-open', { topic: t.key, from: from });
+    if (location.hash) { var target = document.getElementById(location.hash.slice(1)); if (target) target.scrollIntoView(); }
+  }
+
+  function seenBoards() { try { return JSON.parse(localStorage.getItem('acelabs.boards') || '{}') || {}; } catch (e) { return {}; } }
+
+  /* the big board in the header: it draws itself one step at a time, then waits to be opened */
+  function hero(host, b) {
+    host.textContent = '';
+    var btn = el('button', 'tp-hero'); btn.type = 'button'; btn.setAttribute('aria-label', 'Open the board: ' + T.text(b.title));
+    var pic = art(b); pic.classList.remove('tp-art'); btn.appendChild(pic);
+    var cap = el('span', 'tp-hero__cap'); cap.appendChild(richEl('span', null, b.title)); cap.appendChild(el('span', null, 'Open the board')); btn.appendChild(cap);
+    btn.addEventListener('click', function () { openBoard(b.id); });
+    host.appendChild(btn);
+    var groups = Array.prototype.slice.call(pic.querySelectorAll('[data-step]')).sort(function (x, y) { return Number(x.getAttribute('data-step')) - Number(y.getAttribute('data-step')); });
+    if (reduced || !groups.length) { groups.forEach(function (g) { g.setAttribute('data-on', 'true'); }); return; }
+    var i = 0;
+    (function next() {
+      if (i >= groups.length) return;
+      var n = groups[i].getAttribute('data-step');
+      while (i < groups.length && groups[i].getAttribute('data-step') === n) { groups[i].setAttribute('data-on', 'true'); groups[i].classList.add('bd-draw'); i++; }
+      setTimeout(next, 900);
+    })();
+  }
+
+  /* the student's own numbers: the same ring, counts and XP the hub shows, from the same storage */
+  function paintStatus(t, host, strip) {
+    host.textContent = '';
+    var m = M.topic(SECTION, t.key), mine = (R.topics(SECTION) || {})[t.key] || { items: 0, missed: 0 };
+    host.appendChild(M.topicRing(SECTION, t.key, { size: 64 }));
+    var lines = el('div', 'tp-status__lines');
+    lines.appendChild(el('b', null, m.mastered ? 'Mastered' : m.tries ? 'Quick check best: ' + m.best + ' of 5' : 'Quick check not taken yet'));
+    var seen = el('span', null, mine.items + ' seen' + (mine.missed ? ', ' + mine.missed + (mine.missed === 1 ? ' miss open' : ' misses open') : '')); seen.id = 'seen'; lines.appendChild(seen);
+    if (!m.mastered) lines.appendChild(el('span', null, '4 of 5 on the quick check marks it mastered.'));
+    host.appendChild(lines);
+    M.strip(strip, { section: SECTION, topics: T.list().map(function (x) { return x.key; }) });
+    /* the total comes from the question bank, as on the hub; without it the count stands alone */
+    function total() {
+      if (!window.fetch) return;
+      fetch('/data/ochem.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (bank) {
+        if (!bank || !Array.isArray(bank.items)) return;
+        var n = bank.items.filter(function (it) { return it.topic === t.key; }).length; if (!n) return;
+        seen.textContent = mine.items + ' of ' + n + ' seen' + (mine.missed ? ', ' + mine.missed + (mine.missed === 1 ? ' miss open' : ' misses open') : '');
+        var meter = el('div', 'aui-meter'), fill = el('span'); fill.style.width = Math.round(100 * Math.min(mine.items, n) / n) + '%'; meter.appendChild(fill); host.appendChild(meter);
+      }).catch(function () { /* the count stays as it is */ });
+    }
+    if (window.requestIdleCallback) requestIdleCallback(total, { timeout: 2500 }); else setTimeout(total, 600);
+  }
+
+  /* the clip: a player when it is live, an honest note while it is still being cut, nothing otherwise */
+  function paintClip(t, sec) {
+    if (!C || !C.load) return;
+    C.load().then(function () {
+      var clip = C.getClipsForTopic(t.key, { all: true, section: SECTION })[0]; if (!clip) return;
+      var box = el('div', 'tp-clip'); sec.appendChild(box); sec.hidden = false; sec.setAttribute('data-clip', clip.id);
+      var live = clip.status === 'live' && typeof clip.streamUid === 'string' && clip.streamUid.length > 0;
+      if (live) { C.mount(box, clip, window.AceUser || null).then(function (state) { sec.setAttribute('data-clip-state', state); }); return; }
+      var soon = el('div', 'acl-clip acl-clip--soon'); soon.setAttribute('data-clip', clip.id); soon.setAttribute('data-state', 'soon');
+      soon.appendChild(el('p', 'acl-clip__tag', 'Coming'));
+      soon.appendChild(el('p', 'acl-clip__title', clip.title));
+      soon.appendChild(el('p', 'acl-clip__hook', 'Thomas teaches this in the crash course. The clip for this page is still being cut, so there is nothing to play yet.'));
+      box.appendChild(soon); sec.setAttribute('data-clip-state', 'soon');
+    }).catch(function () { /* no clip list: the section stays hidden */ });
+  }
+
+  /* fifteen minutes for a tutor, assembled from the assets above */
+  function teach(t, ol) {
+    ol.textContent = '';
+    var b = B.get(t.teach.open), te = t.teach;
+    function step(title, mins) { var li = el('li'), box = el('div', 'tp-teach__b'), h = el('p', 'tp-teach__h', title); h.appendChild(el('small', null, mins)); box.appendChild(h); li.appendChild(box); ol.appendChild(li); return box; }
+    function para(box, label, s) { var p = el('p', 'tp-teach__p'); if (label) { p.appendChild(el('b', null, label)); p.appendChild(document.createTextNode(' ')); } rich(p, s); box.appendChild(p); return p; }
+    var s1 = step('Open the board first', '2 min');
+    if (b) { para(s1, null, b.title + '. Leave it undrawn.'); var ob = el('button', 'aui-btn aui-btn--quiet aui-btn--sm', 'Open the board'); ob.type = 'button'; ob.addEventListener('click', function () { openBoard(b.id); }); s1.appendChild(ob); }
+    var s2 = step('Ask the predict question', '2 min');
+    if (b && b.predict) { para(s2, 'Ask:', b.predict.q); para(s2, 'Listen for:', b.predict.choices[b.predict.answer] + '. Then draw the board one step at a time.'); }
+    var s3 = step('Walk the must-know cards', '5 min');
+    para(s3, null, 'Top to bottom. The student says each card back in their own words before you move on.');
+    var s4 = step('Pull apart the two that get mixed up', '3 min');
+    para(s4, 'Card ' + (te.mix[0] + 1) + ':', T.line(t.mustKnow[te.mix[0]]));
+    para(s4, 'Card ' + (te.mix[1] + 1) + ':', T.line(t.mustKnow[te.mix[1]]));
+    para(s4, 'Do:', te.tip);
+    var s5 = step('Assign the drill', '3 min');
+    if (te.drill === 'check') para(s5, null, 'The Quick check: 5 questions, mastered at 4 of 5. Misses go to Repair. Open Repair first next session.');
+    else para(s5, null, 'A Practice set of 8 from this topic, then the Quick check. Misses go to Repair. Open Repair first next session.');
+    var da = el('a', 'aui-btn aui-btn--quiet aui-btn--sm', te.drill === 'check' ? 'Quick check' : 'Practice'); da.href = '/oc/?' + (te.drill === 'check' ? 'check=' : 'topic=') + encodeURIComponent(t.key); s5.appendChild(da);
+  }
+
+  if (!T) { page.textContent = 'The topic did not load. Check your connection and reload the page.'; return; }
+  if (R && R.migrate) R.migrate();
+  var topic = T.get(key);
+  if (topic) draw(topic); else chooser();
+})();
+</script>
+<script src="/shared/ace-tabs.js?v=5" defer></script>
+</body>
+</html>
