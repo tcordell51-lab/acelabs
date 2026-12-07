@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../shared/al-tokens.css?v=2">
+<link rel="stylesheet" href="../../shared/al-tokens.css?v=4">
 <link rel="stylesheet" href="../../shared/al-motion.css?v=1">
-<link rel="stylesheet" href="../../shared/ace-labs-shell.css?v=1">
+<link rel="stylesheet" href="../../shared/ace-labs-shell.css?v=2">
 <style>
 /* ============================================================
    Periodic Trends — local styles
@@ -498,7 +498,7 @@ body[data-page="gc-trends"]{
     <span class="al-product">Ace Labs · Gen Chem</span>
   </div>
   <nav class="al-nav">
-    <a href="../../ace-labs.html" class="al-nav-link">Home</a>
+    <a href="/" class="al-nav-link">Home</a>
     <a href="index.html" class="al-nav-link">Engine</a>
     <a href="traps.html" class="al-nav-link">Common traps</a>
     <a href="trends.html" class="al-nav-link active">Periodic trends</a>
@@ -1409,8 +1409,30 @@ body[data-page="gc-trends"]{
     });
 })();
 </script>
-  <script src="/shared/ace-shell.js?v=4" defer></script>
-<script src="/shared/ace-tabs.js?v=3" defer></script>
-<script src="/shared/ace-wrap.js?v=2" defer></script>
+  <script src="/shared/ace-shell.js?v=7" defer></script>
+<script src="/shared/ace-tabs.js?v=5" defer></script>
+<script src="/shared/ace-wrap.js?v=3" defer></script>
+<script>
+/* Phone floor (2026-11-23 Gen Chem sweep, same as the OChem pages): on a phone no text label is drawn
+   under 12px. Drawings inside SVG keep their own scale. Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>

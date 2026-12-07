@@ -1,13 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-cream="retold">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>GChem, Retold · Night 1 · The Two Questions</title>
-<meta name="description" content="General chemistry as two questions: count the particles, or follow the energy downhill. The Ace the DAT retelling."/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,600;1,700&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet"/>
+<title>GChem Chalk Talks · Night 1 · The Two Questions</title>
+<meta name="description" content="General chemistry as two questions: count the particles, or follow the energy downhill. The AceTheDAT retelling."/>
 <script src="../../shared/ochem-ledger.js?v=1"></script>
 <script>window.AceOChemLedger&&AceOChemLedger.setPrefix('gchem');</script>
 <style>
@@ -31,6 +28,8 @@ button{font:inherit}
 .nightnav{margin-left:auto;display:flex;gap:8px}
 .nightnav a{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;border:1px solid rgba(140,114,53,.4);border-radius:99px;padding:4px 12px;color:#6b5620;text-decoration:none;white-space:nowrap}
 .nightnav a:hover{background:rgba(201,168,76,.15);border-color:var(--gold)}
+/* phones (2026-11-23 Gen Chem sweep): three night links wrap instead of running off the right edge */
+@media (max-width:480px){.nightnav{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.progress{padding:8px 14px}.progress #plabel{white-space:normal;text-align:right;min-width:0}}
 h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);line-height:1.15;margin:8px 0 10px}
 .lede{font-size:1.05rem;color:var(--ink2);max-width:60ch}
 .scene{margin:44px 0;border:1.5px solid rgba(140,114,53,.3);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(42,33,24,.05),0 18px 44px -30px rgba(42,33,24,.3);transition:opacity .4s,filter .4s}
@@ -198,11 +197,25 @@ h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);line-height:1.15;marg
   .scene,.commit button.opt,.reveal-btn,.cat-row{transition:none;animation:none}
 }
 </style>
+<style id="ace-fit">
+/* phone text floors, written by scripts/design/fit-pages.mjs. Do not edit by hand. */
+@media (max-width:759px){
+.commit .ex,.syll .sub,.mol-sub,.cat-head .mol-sub,.cat-why,.cont .cs,
+.mapwrap .sub,.enginecard p,#mrLaunch .mr-s,.mr-ex{font-size:15px!important}
+.kick,.mode button,.night,.nightnav a,.aud-btn,.scene-num,
+.teachline .lb,.commit .ex .v,.reveal-btn,.gate a,.know-chip,.syll .nnum,
+.syll .nsync,.syll .nlinks a,.syll .st,.molcard .badge,.mol-lbl,.pair .pt,
+.anim-ctl button,.rq-src,.tap-state,.cat-tag,.cont .ck,.cont a.go,
+.map-legend,.enginecard .links a,.legend,.coachreps .lb,.coachreps a,.progress,
+#mrLaunch .mr-k,.mr-close,.mr-prog,.mr-src,.mr-next{font-size:13px!important}
+}
+</style>
+<link rel="stylesheet" href="/shared/ace-cream.css?v=5">
 </head>
 <body>
 <div class="top">
-  <a class="brand" href="/retold/" title="All Retold courses: the Learn track" style="text-decoration:none;color:inherit;cursor:pointer">GChem, <em>Retold</em></a>
-  <span class="kick">Ace the DAT · a different way in</span>
+  <a class="brand" href="/labs/" title="All Chalk Talks courses: the Learn track" style="text-decoration:none;color:inherit;cursor:pointer">GChem&nbsp;<em>Chalk Talks</em></a>
+  <span class="kick">Ace Labs · a different way in</span>
   <div class="mode">
     <button id="mWalk" class="on">Walk it yourself</button>
     <button id="mTeach">Teach mode</button>
@@ -910,12 +923,12 @@ var SCENES=NIGHTS[CUR].scenes;
 if(HOME){
   // THE FRONT DOOR - one board for the whole GChem system. Walk the story
   // here; every night hands you its reps in the engine. No second entry point.
-  document.title='GChem, Retold, the front door';
+  document.title='GChem Chalk Talks, the front door';
   document.querySelector('.mode').style.display='none';
   document.querySelector('.legend').style.display='none';
   document.querySelector('.syll').style.display='none';
   document.getElementById('nightLine').textContent='The general chemistry front door: fourteen nights';
-  document.getElementById('nightTitle').textContent='GChem, Retold';
+  document.getElementById('nightTitle').textContent='GChem Chalk Talks';
   document.getElementById('nightLede').innerHTML='Two questions run the whole subject: <b>how many particles, or which way does the energy go?</b> Each night below takes one topic and shows it is really one of those two questions - watch the videos that go with it, sit the night with your coach, or walk it yourself. Four passes over the same ground, each one deeper.';
   var walked=0, firstOpen=0;
   for(var n=1;n<=14;n++){
@@ -980,7 +993,7 @@ document.getElementById('nightLine').textContent='Night '+CUR+' of 14: '+NIGHTS[
 })();
 document.getElementById('nightTitle').textContent=NIGHTS[CUR].t;
 document.getElementById('nightLede').innerHTML=NIGHTS[CUR].lede;
-document.title='GChem, Retold, Night '+CUR+' · '+NIGHTS[CUR].t;
+document.title='GChem Chalk Talks, Night '+CUR+' · '+NIGHTS[CUR].t;
 var mode = qsp.get('mode')==='teach' ? 'teach' : 'walk';
 var LS='atDAT_gchem_n'+CUR;
 var LSR='atDAT_gchem_recall_n'+CUR;
@@ -1522,6 +1535,28 @@ setMode(mode);
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(tryInject,250);}); else setTimeout(tryInject,250);
   })();
   </script>
-  <script src="/shared/ace-shell.js?v=4" defer></script>
+  <script src="/shared/ace-shell.js?v=7" defer></script>
+<script>
+/* Phone floor (2026-11-23 Gen Chem sweep, same as the OChem pages): on a phone no text label is drawn
+   under 12px. Drawings inside SVG keep their own scale. Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>

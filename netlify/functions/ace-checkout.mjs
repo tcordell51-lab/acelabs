@@ -2,7 +2,8 @@
 //   Starts Stripe Checkout for the signed-in email account. plan (default 'all'):
 //     all      the full pass, $249 once, 90 days, no auto-renew
 //     ochem    the Organic Chemistry pass, $99 once, 90 days
-//     upgrade  $150, only while an Organic Chemistry pass is active: the full pass for 90 days
+//     gchem    the General Chemistry pass, $99 once, 90 days
+//     upgrade  $150, only while a subject pass (ochem or gchem) is active: the full pass for 90 days
 //   Only a plan offersFor() allows right now is sold (409 otherwise). Refuses (503) when that
 //   plan's Stripe price is not the exact one-time amount (9900, 15000 or 24900 cents).
 // POST /.netlify/functions/ace-checkout?confirm=1   Body: { session_id }  -> a fresh session
@@ -11,9 +12,13 @@
 //   and answers with a session that opens everything. Whichever of the two arrives first wins.
 //
 // Test mode only unless ACE_LABS_STRIPE_ALLOW_LIVE=yes. See netlify/lib/ace-stripe.mjs.
+//
+// With ACE_LABS_PASS_LINK set (Payment Link mode, no secret key), the first call answers with the
+// Payment Link for this account, and ?confirm=1 cannot ask Stripe: it answers with this account's
+// own state, 200 once the webhook has recorded the pass and 402 { error: 'pending' } until then.
 import { json, accountsEnabled, sessionFromRequest } from '../lib/ace-token.mjs';
-import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, planCents, offersFor, isPlan, siteUrl } from '../lib/ace-accounts.mjs';
-import { stripeProblem, passPriceProblem, createCheckout, retrieveCheckout, isPaidPass, paidKind } from '../lib/ace-stripe.mjs';
+import { defaultKv, accountById, resolveAccess, mintAccountSession, sessionBody, grantPass, passDays, planCents, offersFor, isPlan, siteUrl, SUBJECTS } from '../lib/ace-accounts.mjs';
+import { stripeProblem, passPriceProblem, createCheckout, retrieveCheckout, isPaidPass, paidKind, passLink, anyPassLink, passLinkProblem, passLinkUrl } from '../lib/ace-stripe.mjs';
 import { sameOrigin } from './ace-magic-request.mjs';
 import { accountView } from './ace-account.mjs';
 
@@ -28,12 +33,28 @@ export async function handleCheckout(req, { env = process.env, kv, lookups, fetc
   const confirming = !!new URL(req.url).searchParams.get('confirm');
   const plan = confirming ? 'all' : (body.plan == null ? 'all' : String(body.plan));
   if (!isPlan(plan)) return json(400, { ok: false, error: 'unknown_plan' });
-  const problem = stripeProblem(env, plan);
+  // Payment Link mode: this plan has a buy.stripe.com link (or, when confirming, any plan does and
+  // there is no secret key to read the Checkout Session with). The signed webhook grants the pass.
+  const linkMode = confirming ? (anyPassLink(env) && !env.STRIPE_SECRET_KEY) : !!passLink(env, plan);
+  const problem = linkMode ? (confirming ? '' : passLinkProblem(env, plan)) : stripeProblem(env, plan);
   // confirming reads a Checkout Session of any plan: only the key matters there, not a price id
   if (problem && !(confirming && problem === 'price_not_configured')) return json(503, { ok: false, error: problem });
   const store = kv || await defaultKv();
   const acct = await accountById(store, s.acct);
   if (!acct) return json(401, { ok: false, error: 'no_account' });
+
+  if (linkMode) {
+    const access = await resolveAccess(acct, env, { now, lookups });
+    if (confirming) {
+      if (access.plan === 'free') return json(402, { ok: false, error: 'pending' });
+      const m = await mintAccountSession(acct, access, env, Math.floor(now / 1000));
+      return json(200, { ...sessionBody(m), account: accountView(acct, access) }, { 'Set-Cookie': m.cookie });
+    }
+    const offers = offersFor(access);
+    if (!offers.length) return json(409, { ok: false, error: 'already_included', plan: access.plan });
+    if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_subject_pass' : SUBJECTS.includes(access.plan) ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
+    return json(200, { ok: true, url: passLinkUrl(env, { accountId: acct.id, email: acct.email }, plan) });
+  }
 
   if (confirming) {
     let cs;
@@ -53,7 +74,7 @@ export async function handleCheckout(req, { env = process.env, kv, lookups, fetc
   const access = await resolveAccess(acct, env, { now, lookups });
   const offers = offersFor(access);
   if (!offers.length) return json(409, { ok: false, error: 'already_included', plan: access.plan });
-  if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_ochem_pass' : access.plan === 'ochem' ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
+  if (!offers.includes(plan)) return json(409, { ok: false, error: plan === 'upgrade' ? 'no_subject_pass' : SUBJECTS.includes(access.plan) ? 'use_upgrade' : 'already_included', plan: access.plan, offers });
   const priceProblem = await passPriceProblem(env, fetchImpl, planCents(env, plan), plan);
   if (priceProblem) return json(503, { ok: false, error: priceProblem });
   const out = await createCheckout(env, fetchImpl, { accountId: acct.id, email: acct.email, site: siteUrl(env, req), days: passDays(env), plan });

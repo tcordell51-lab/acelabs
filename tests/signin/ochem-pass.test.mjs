@@ -149,8 +149,8 @@ test('upgrade window: once the OChem pass has ended, the upgrade is no longer so
   const kv = memoryKv(); const a = await findOrCreate(kv, 'late@x.com', MS);
   await grantPass(kv, a, { cs: 'cs_test_O', pi: 'pi_O', days: 90, at: MS - 91 * DAY_MS, kind: 'ochem' });
   const access = await resolveAccess(a, ACC, { now: MS, lookups: noLookups });
-  assert.equal(access.plan, 'free'); assert.deepEqual(offersFor(access), ['ochem', 'all']);
-  assert.equal((await (await checkout(await emailHeaders(a), 'upgrade', fakeStripe(), kv)).json()).error, 'no_ochem_pass');
+  assert.equal(access.plan, 'free'); assert.deepEqual(offersFor(access), ['ochem', 'gchem', 'all']);
+  assert.equal((await (await checkout(await emailHeaders(a), 'upgrade', fakeStripe(), kv)).json()).error, 'no_subject_pass');
 });
 
 test('webhook and confirm: an OChem purchase grants scope ochem only; an old session with no kind is the full pass', async () => {
@@ -227,7 +227,7 @@ test('comp rules unchanged: coach, coaching, crash and comp open everything, eve
 test('session status: the pass page learns the two prices, the upgrade price and the buyer\'s scope', async () => {
   const s = await (await handleSession(await cookieReq('/.netlify/functions/ace-session', ochem), { env: ACC, now: NOW })).json();
   assert.deepEqual(s.scopes, ['ochem']); assert.equal(s.full, false); assert.equal(s.plan, 'ochem');
-  assert.deepEqual(s.plans, { ochem: { price: '$99', days: 90 }, all: { price: '$249', days: 90 }, upgrade: { price: '$150', days: 90 } });
+  assert.deepEqual(s.plans, { ochem: { price: '$99', days: 90 }, gchem: { price: '$99', days: 90 }, all: { price: '$249', days: 90 }, upgrade: { price: '$150', days: 90 } });
   const full = await (await handleSession(await cookieReq('/.netlify/functions/ace-session', { ent: ['all'] }), { env: ACC, now: NOW })).json();
   assert.deepEqual(full.scopes, ['all']);
   const off = await (await handleSession(await cookieReq('/.netlify/functions/ace-session', ochem), { env: ON, now: NOW })).json();

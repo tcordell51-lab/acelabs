@@ -10,7 +10,7 @@ import { defaultKv, accountById, resolveAccess, mintAccountSession, saveAccount,
 export function accountView(acct, access) {
   return {
     email: acct.email, id: acct.id, created: acct.created, plan: access.plan, until: access.until || 0,
-    passUntil: passUntil(acct.pass && acct.pass.grants, 'all'), ochemUntil: passUntil(acct.pass && acct.pass.grants, 'ochem'),
+    passUntil: passUntil(acct.pass && acct.pass.grants, 'all'), ochemUntil: passUntil(acct.pass && acct.pass.grants, 'ochem'), gchemUntil: passUntil(acct.pass && acct.pass.grants, 'gchem'),
     scopes: access.ent.filter((x) => x !== 'free-account'), offers: offersFor(access),
     payments: (acct.pass && acct.pass.grants || []).filter((g) => !g.refunded).length,
   };

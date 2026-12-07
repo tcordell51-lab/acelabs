@@ -49,8 +49,8 @@
   function reasonLine(id, item, change) {
     var topic = (item.topicName || item.topic || 'this topic').toLowerCase();
     if (id === 'know') return 'Got it. A short lesson on ' + topic + ' goes into tomorrow, then this comes back as a new version.';
-    if (id === 'trap') return 'Got it. This comes back in 2 days as a new version, with the same trap waiting for you.';
-    if (id === 'misread') return 'Got it. It comes back in 2 days. Say the ask in your own words before you look at the choices.';
+    if (id === 'trap') return 'Got it. This comes back tomorrow as a new version, with the same trap waiting for you.';
+    if (id === 'misread') return 'Got it. It comes back tomorrow. Say the ask in your own words before you look at the choices.';
     if (id === 'time') return 'Got it. It comes back untimed first, then timed, so you know which one it was.';
     return (change === 'r2w' ? 'Your first pick was right. ' : '') + 'Every switch is logged, so you can see whether second-guessing costs you.';
   }
@@ -76,7 +76,8 @@
 
   function mount(host, item, opts) {
     opts = opts || {};
-    if (!item || !Array.isArray(item.choices) || item.choices.length !== 5) throw new Error('AceQuestion: an item needs exactly five choices');
+    var N = item && Array.isArray(item.choices) ? item.choices.length : 0;
+    if (N !== 4 && N !== 5) throw new Error('AceQuestion: an item needs four or five choices');
     var picked = -1, revealed = false, t0 = Date.now(), picks = [], conf = null;
     var fig = opts.figure || item.figure || null;
     host.textContent = '';
@@ -169,14 +170,15 @@
       if (trap) fb.appendChild(block('The trap in ' + LETTERS[picked], trap));
       if (item.trick) fb.appendChild(block('Trick', item.trick));
       if (!ok && opts.onReason) fb.appendChild(whyRow(item, change, opts.onReason));
-      // After a miss: See it, the matching visual (shared/ace-visuals.js). Opening it after the
-      // answer is free: the answer is already saved as unassisted.
-      if (!ok && opts.seeIt !== false && window.AceVisuals) {
-        var v = window.AceVisuals.match({ section: item.section, topic: item.topic, topicName: item.topicName, concept: item.skillName, stem: item.stem });
-        if (v) {
-          var see = el('a', 'aui-q__see', 'See it: ' + v.label); see.href = window.AceVisuals.withFrom(v.url, opts.seeFrom || 'set'); see.setAttribute('data-see', v.id);
-          see.addEventListener('click', function () { if (window.AceRecord) window.AceRecord.event('see-after-miss', { id: item.id, visual: v.id }); });
-          fb.appendChild(see);
+      // After any answer, right or wrong: See it, the matching visual (shared/ace-visuals.js). A
+      // whiteboard opens in a sheet over the question. Opening it after the answer is free: the
+      // answer is already saved as unassisted.
+      if (opts.seeIt !== false && window.AceVisuals && window.AceVisuals.chip) {
+        var see = window.AceVisuals.chip({ section: item.section, topic: item.topic, topicName: item.topicName, concept: item.skillName, stem: item.stem }, opts.seeFrom || 'set');
+        if (see) {
+          see.setAttribute('data-see', see.getAttribute('data-see-id'));
+          see.addEventListener('click', function () { if (window.AceRecord) window.AceRecord.event(ok ? 'see-after-right' : 'see-after-miss', { id: item.id, visual: see.getAttribute('data-see-id') }); });
+          var seeRow = el('div', 'aui-q__seerow'); seeRow.appendChild(see); fb.appendChild(seeRow);
         }
       }
       var row = el('div', 'aui-q__actions');
@@ -202,9 +204,10 @@
         var k = e.key;
         if (!revealed) {
           var i = LETTERS.indexOf(String(k).toUpperCase()); if (i < 0 && /^[1-5]$/.test(k)) i = Number(k) - 1;
+          if (i >= N) return;
           if (i >= 0) { pick(i); e.preventDefault(); return; }
-          if (k === 'ArrowDown' || k === 'ArrowRight') { pick(picked < 0 ? 0 : (picked + 1) % 5); e.preventDefault(); return; }
-          if (k === 'ArrowUp' || k === 'ArrowLeft') { pick(picked < 0 ? 4 : (picked + 4) % 5); e.preventDefault(); return; }
+          if (k === 'ArrowDown' || k === 'ArrowRight') { pick(picked < 0 ? 0 : (picked + 1) % N); e.preventDefault(); return; }
+          if (k === 'ArrowUp' || k === 'ArrowLeft') { pick(picked < 0 ? N - 1 : (picked + N - 1) % N); e.preventDefault(); return; }
           if (k === 'Enter' && picked >= 0) { reveal(); e.preventDefault(); }
         } else {
           if (tag === 'BUTTON' && k === 'Enter') return;   // let the focused button act

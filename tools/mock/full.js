@@ -132,7 +132,7 @@
       ACE.reviewer = !!j.reviewer;
       j.forms.forEach(function (f) {
         if (mockById(f.id)) return;
-        MOCKS.push({ id: f.id, name: f.name, ace: true, loaded: false, status: f.status, approved: f.approved, needed: f.needed, sections: null, pat: null, rc: null });
+        MOCKS.push({ id: f.id, name: f.name, ace: true, loaded: false, status: f.status, approved: f.approved, needed: f.needed, questions: f.questions || null, sections: null, pat: null, rc: null });
       });
     });
   }
@@ -146,6 +146,14 @@
   }
 
   /* ---------------- landing ---------------- */
+  // The real count for each test, never a fixed number: the four section lists plus the 90 PAT figures.
+  function qCount(m) {
+    if (m.questions) return m.questions;
+    if (!m.sections) return null;
+    try { var b = buildItems(m); return b.sons.length + 90 + b.rc.length + b.qr.length; } catch (e) { return null; }
+  }
+  // A plan task links here as ?test=3. The card is marked; nothing starts until the student taps it.
+  var WANT = (function () { try { var n = parseInt(new URLSearchParams(location.search).get('test'), 10); return n >= 1 && n <= 20 ? n : 0; } catch (e) { return 0; } })();
   function attempts() { return read(K_ATTEMPTS, []); }
   function renderLanding() {
     $('landing').classList.remove('hidden');
@@ -176,9 +184,14 @@
     $('tests').innerHTML = MOCKS.map(function (m, i) {
       var last = hist.filter(function (a) { return a.mockId === m.id; })[0];
       var lastLine = last ? '<span class="last">Last: ' + last.record.totalCorrect + ' of ' + last.record.totalQs + ' on ' + new Date(last.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</span>' : '<span class="last">Not taken yet</span>';
-      var aceLine = m.ace && m.status !== 'ready' ? '<span class="last">Coach preview: awaiting review, ' + m.approved + ' of ' + m.needed + ' approved. Hidden from students.</span>' : '';
-      return '<button class="tcard" type="button" data-id="' + m.id + '"' + (m.ace ? ' data-ace="' + esc(m.status) + '"' : '') + '><span class="n">' + (i + 1) + '</span><span class="t">' + esc(m.name) + '</span><span class="d">280 questions, 4 hours 15 minutes plus the optional break</span>' + (aceLine || lastLine) + '</button>';
+      var aceLine = m.ace && m.status !== 'ready' ? '<span class="last">Unlocks for students when reviewed: ' + m.approved + ' of ' + m.needed + ' approved. Coach preview only.</span>' : '';
+      var n = qCount(m), picked = WANT === i + 1;
+      return '<button class="tcard' + (picked ? ' picked' : '') + '" type="button" data-id="' + m.id + '"' + (m.ace ? ' data-ace="' + esc(m.status) + '"' : '') + '><span class="n">' + (i + 1) + '</span><span class="t">' + esc(m.name) + '</span><span class="d">' + (n ? n + ' questions, ' : '') + '4 hours 15 minutes plus the optional break</span>' + (picked ? '<span class="last"><b>From your plan: this is today\'s test.</b></span>' : '') + (aceLine || lastLine) + '</button>';
     }).join('');
+    if (WANT && WANT > MOCKS.length && ACE.listed) {
+      $('tests').insertAdjacentHTML('afterbegin', '<div class="card" id="wantNote"><b>Full-length test ' + WANT + ' is not open yet.</b> ' + (MOCKS.length === 1 ? 'One test is' : MOCKS.length + ' tests are') + ' open right now. Retake the one you took longest ago, or take a rung of <a href="/tools/minitests/">The Climb</a> instead.</div>');
+    }
+    if (WANT && !R.wantSeen) { var pk = $('tests').querySelector('.tcard.picked') || $('wantNote'); if (pk && pk.scrollIntoView && (WANT <= MOCKS.length || ACE.listed)) { R.wantSeen = true; pk.scrollIntoView({ block: 'center' }); } }
     Array.prototype.forEach.call($('tests').querySelectorAll('.tcard'), function (b) {
       b.addEventListener('click', function () { chooseTest(b.dataset.id); });
     });
@@ -365,7 +378,7 @@
     var h = '<div class="pm-subject">' + subj + '</div><div class="pm-stem">' + esc(it.q) + '</div>';
     if (it.qs) h += '<div class="pm-mol pm-stem-mol"><canvas data-smiles="' + esc(it.qs) + '" width="380" height="170"></canvas></div>';
     if (it.img) h += '<div class="pm-fig"><img src="' + esc(it.img) + '" alt="' + esc(it.imgAlt || '') + '" style="display:block;max-width:100%;height:auto;margin:6px 0 10px;background:#fff"></div>';
-    h += '<div class="pm-opts" role="radiogroup">' + it.opts.map(function (o, i) {
+    h += '<div class="pm-opts' + (it.os ? ' pm-opts--mol' : '') + '" role="radiogroup">' + it.opts.map(function (o, i) {
       var inner = it.os ? '<span class="pm-mol"><canvas data-smiles="' + esc(o) + '" width="300" height="140"></canvas></span>' : esc(o);
       return optRow(i, inner, a === i);
     }).join('') + '</div>';
@@ -393,7 +406,7 @@
     if (!cs.length) return;
     if (R.smi === null) {
       try {
-        R.smi = typeof window.SmiDrawer === 'function' ? new window.SmiDrawer({ width: 300, height: 140, padding: 6, bondThickness: 1.2, bondLength: 18, shortBondLength: 0.85, compactDrawing: true, explicitHydrogens: false, fontSizeLarge: 11, fontSizeSmall: 8, themes: { light: { C: '#1a1d20', O: '#cf3b3b', N: '#3a78c4', Cl: '#2e8a3e', Br: '#8a4a2a', F: '#3aa83a', I: '#7a3a8a', S: '#a08a1a', P: '#c06a1a', H: '#1a1d20', BACKGROUND: '#fff' } } }) : false;
+        R.smi = typeof window.SmiDrawer === 'function' ? new window.SmiDrawer({ width: 300, height: 140, padding: 6, bondThickness: 2, bondLength: 18, shortBondLength: 0.85, compactDrawing: true, explicitHydrogens: false, fontSizeLarge: 12, fontSizeSmall: 8, themes: { light: { C: '#0b0d0f', O: '#b3261e', N: '#1f5fae', Cl: '#2e8a3e', Br: '#8a4a2a', F: '#3aa83a', I: '#7a3a8a', S: '#a08a1a', P: '#c06a1a', H: '#1a1d20', BACKGROUND: '#fff' } } }) : false;
       } catch (e) { R.smi = false; }
     }
     Array.prototype.forEach.call(cs, function (c) {
@@ -534,6 +547,10 @@
       w = makeWin('pmCalc', 'pm-calc', 'Calculator', '<div class="disp" id="calcDisp">0</div><div class="memf" id="calcMem"></div><div class="keys">' +
         keys.map(function (k) { return '<button type="button" class="' + (k[1] || '') + '" data-k="' + k[0] + '">' + k[0] + '</button>'; }).join('') + '</div>');
       w.querySelector('[data-close]').addEventListener('click', toggleCalc);
+      // phone: the calculator docks under the top bar (full.css); this button folds the keys away
+      var fold = document.createElement('button'); fold.type = 'button'; fold.className = 'pm-calc-fold'; fold.textContent = 'Hide keys'; fold.setAttribute('aria-expanded', 'true');
+      fold.addEventListener('click', function () { var min = w.classList.toggle('min'); fold.textContent = min ? 'Show keys' : 'Hide keys'; fold.setAttribute('aria-expanded', String(!min)); });
+      w.querySelector('.bar').insertBefore(fold, w.querySelector('[data-close]'));
       Array.prototype.forEach.call(w.querySelectorAll('[data-k]'), function (b) { b.addEventListener('click', function () { calcKey(b.dataset.k); }); });
     }
     if (w) w.classList.toggle('hidden', !R.calcOpen);
@@ -643,20 +660,21 @@
      review on /review/ (shared/ace-test-review.js). PAT and Reading rows repair by skill. */
   function toSharedRecord(st, rec) {
     if (!window.AceTestReview || !window.AceRecord) return;
-    var rows = [], SUBSEC = { 'Biology': 'bio', 'Gen Chem': 'gchem', 'OChem': 'ochem', 'QR': 'qr' };
+    var EX = window.AceMockExplain, rows = [], SUBSEC = { 'Biology': 'bio', 'Gen Chem': 'gchem', 'OChem': 'ochem', 'QR': 'qr' };
     SECTION_KEYS.forEach(function (sk) {
       items(sk).forEach(function (x, i) {
         var picked = st.answers[sk][i];
         // topic: the course stop (tests 1 to 4) so shared/ace-skills.js can tag it; the new forms carry their skill
-        if (x.kind === 'mc') rows.push({ item: Object.assign({}, x.it, { section: SUBSEC[x.sub] || x.it.section, topic: x.it.stop || x.it.topic, topicName: x.it.topic }), picked: picked == null ? null : picked });
+        if (x.kind === 'mc') rows.push({ item: Object.assign({}, x.it, { section: SUBSEC[x.sub] || x.it.section, topic: x.it.stop || x.it.topic, topicName: x.it.topic, why: EX ? EX.text(x.it, picked) : x.it.why }), picked: picked == null ? null : picked });
         else if (x.kind === 'pat') {
           var name = (PAT.SECTIONS.filter(function (s) { return s.type === x.it.type; })[0] || {}).name || x.it.type;
           rows.push({ item: { id: 'pat:' + st.mockId + ':' + (i + 1), section: 'pat', topic: x.it.type, topicName: name, answer: x.it.answer, note: 'PAT, ' + name + ', question ' + (i + 1) + '. The figure is in this test\u2019s report.' }, picked: picked == null ? null : picked });
-        } else if (x.kind === 'rc') rows.push({ item: { id: x.q.id, section: 'rc', topic: x.q.type, topicName: (RC.types && RC.types[x.q.type]) || x.q.type, stem: x.q.stem, choices: x.q.choices, answer: x.q.key, why: x.q.why || '' }, picked: picked == null ? null : picked });
+        } else if (x.kind === 'rc') rows.push({ item: { id: x.q.id, section: 'rc', topic: x.q.type, topicName: (RC.types && RC.types[x.q.type]) || x.q.type, stem: x.q.stem, choices: x.q.choices, answer: x.q.key, why: EX ? EX.rcText(x.q, picked) : (x.q.why || '') }, picked: picked == null ? null : picked });
       });
     });
     window.AceTestReview.finish({ src: 'full-length', title: rec.testName || 'Full-length test', rows: rows, back: '/tools/mock/full.html' }).then(function (id) {
       ['rvLink', 'rvTop'].forEach(function (k) { var a = document.getElementById(k); if (a) { a.href = '/review/?run=' + encodeURIComponent(id); a.hidden = false; } });
+      var t = document.getElementById('rvTop'); if (t) t.textContent = 'Review every question';
       var b = document.getElementById('rvLink'); if (b) b.hidden = true;   // one primary button: the one at the top
     });
   }
@@ -687,7 +705,7 @@
     }).join('');
     var tps = Object.keys(res.topics).map(function (k) { var r = res.topics[k], parts = k.split('|'); return { sub: parts[0], topic: parts[1], c: r.correct, n: r.total, p: pct(r.correct, r.total) }; })
       .filter(function (t) { return t.n >= 2 && t.c < t.n; }).sort(function (a, b) { return a.p - b.p || b.n - a.n; }).slice(0, 12);
-    var topicRows = tps.map(function (t) { return '<tr><td><b>' + esc(t.topic) + '</b><br><span style="font-size:12px;color:var(--muted)">' + esc(subjName(t.sub)) + '</span></td><td class="r">' + t.c + ' / ' + t.n + '</td><td class="r hide-sm">' + meter(t.p) + '</td><td class="r"><a href="' + STUDY[t.sub].review + '">' + STUDY[t.sub].engine + '</a></td></tr>'; }).join('');
+    var topicRows = tps.map(function (t) { var tm = topicMeta(t.sub, t.topic), dr = drillFor(t.sub, tm.stop, t.sub === 'RC' ? rcType(t.topic) : null); return '<tr><td><b>' + esc(t.topic) + '</b><br><span style="font-size:13px;color:var(--muted)">' + esc(subjName(t.sub)) + (tm.nick ? ', in the course as "' + esc(tm.nick) + '"' : '') + '</span></td><td class="r">' + t.c + ' / ' + t.n + '</td><td class="r hide-sm">' + meter(t.p) + '</td><td class="r"><a href="' + dr.href + '">' + esc(dr.label) + '</a></td></tr>'; }).join('');
     var bySec = {}; res.misses.forEach(function (ms) { (bySec[ms.sec] = bySec[ms.sec] || []).push(ms); });
     var missHTML = SECTION_KEYS.map(function (k) {
       var list = bySec[k] || [];
@@ -698,13 +716,19 @@
     $('report').classList.remove('hidden');
     $('report').innerHTML = '<header class="topbar"><a class="brand" href="/">Ace <em>Labs</em></a><span class="spacer"></span><a class="back" href="#" id="toList">Full-length tests</a></header>' +
       '<div class="wrap report"><div class="rail"><div class="kicker">Practice report</div><h1>' + esc(m ? m.name : '') + ', <em>done.</em></h1>' +
-      '<p class="big-line">You answered <b>' + rec.totalCorrect + ' of ' + rec.totalQs + '</b> across all four sections. Every miss is in Repair now. Next: go through the test question by question and tag why you missed each one.</p><p><a class="btn gold" href="/review/" id="rvTop" hidden>Review question by question</a></p></div>' +
+      '<p class="big-line">You got <b>' + rec.totalCorrect + ' of ' + rec.totalQs + '</b> right across all four sections. Every miss is in Repair now. Next: go through the test question by question and tag why you missed each one.</p><p><a class="btn gold" href="/review/" id="rvTop" hidden>Review question by question</a></p></div>' +
       '<div class="sec-grid">' + card('sons', 'Natural Sciences', 'var(--bio)') + card('pat', 'Perceptual Ability', 'var(--pat)') + card('rc', 'Reading', 'var(--rc)') + card('qr', 'Quantitative', 'var(--qr)') + '</div>' +
       '<p class="note" style="margin-top:10px">Optional break used: ' + minsec(rec.breakSec || 0) + '. Raw scores only; Ace Labs does not convert practice scores to the scaled score.</p>' +
+      '<div id="nextSteps"></div>' +
       '<h2>By subject</h2><div class="card" style="padding:8px 14px"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Correct</th><th class="r">Accuracy</th><th class="r hide-sm"></th></tr></thead><tbody>' + subjRows + '</tbody></table></div>' +
       (topicRows ? '<h2>Where the next points are</h2><div class="card" style="padding:8px 14px"><table class="tbl"><thead><tr><th>Topic</th><th class="r">Correct</th><th class="r hide-sm"></th><th class="r">Drill it</th></tr></thead><tbody>' + topicRows + '</tbody></table></div>' : '') +
       '<h2>Question by question</h2><p class="note" style="margin-top:-4px">Every miss shows the answer, the reasoning, and the lesson that teaches it.</p>' + missHTML +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn gold" href="/review/" id="rvLink" hidden>Review question by question, then Repair</a><a class="btn" href="#" id="toList2">Back to full-length tests</a><a class="btn" href="/">Back to Today</a></div></div>';
+    if (window.AceNextSteps) {
+      window.AceNextSteps.render($('nextSteps'), { src: 'full-length', title: m ? m.name : 'Full-length test', pct: rec.totalQs ? rec.totalCorrect / rec.totalQs : null, areas: nextAreas(st),
+        score: { correct: rec.totalCorrect, total: rec.totalQs, sections: [['sons', 'Natural Sciences'], ['pat', 'Perceptual Ability'], ['rc', 'Reading Comprehension'], ['qr', 'Quantitative Reasoning']].map(function (p) { return { name: p[0] === 'sons' ? 'Survey of the Natural Sciences' : p[1], correct: sec[p[0]].correct, total: sec[p[0]].total }; }) },
+        retest: { href: '/tools/minitests/', label: 'Check the fixes on The Climb', detail: 'One 40-question rung under the clock. Save the next full-length for next week.', cta: 'Open The Climb' } });
+    }
     var back = function (e) { e.preventDefault(); renderLanding(); window.scrollTo(0, 0); };
     $('toList').addEventListener('click', back); $('toList2').addEventListener('click', back);
     Array.prototype.forEach.call($('report').querySelectorAll('details[data-sec]'), function (d) {
@@ -717,7 +741,67 @@
     });
     window.scrollTo(0, 0);
   }
+  /* The "what to do next" areas (shared/ace-next-steps.js): one per subtopic for the sciences and QR,
+     one per subtest for PAT, one per question type for Reading. Each carries its misses' time, blanks
+     and (PAT) trap types, plus the Chalk Talks night and the engine that fix it. */
+  var NX_SEC = { 'Biology': 'bio', 'Gen Chem': 'gchem', 'OChem': 'ochem', 'QR': 'qr', 'PAT': 'pat', 'RC': 'rc' };
+  var PACE = { sons: 54, rc: 72, qr: 67 };   // test-day seconds per question: 90 min / 100, 60 min / 50, 45 min / 40
+  var PAT_PACE = { keyholes: 45, tfe: 45, angles: 20, holepunch: 22, cubes: 25, patternfold: 50 };   // Ace pacing (tools/pat/test.html)
+  var PAT_NIGHT = { keyholes: 2, tfe: 3, angles: 4, holepunch: 5, patternfold: 6, cubes: 7 };
+  var RC_NIGHT = { detail: 4, vocab: 4, except: 4, mainidea: 5, 'function': 5, inference: 6, application: 6, tone: 7 };
+  function nightName(sec, n, fallback) { var t = window.AceRoute && window.AceRoute.nightTitle ? window.AceRoute.nightTitle(sec, n) : ''; return 'Night ' + n + ': ' + (t || fallback); }
+  /* A topic's course stop and nickname, and the practice set that drills it (tools/mock/explain.js).
+     A topic with no set of its own links the section's practice page and says so. */
+  function topicMeta(sub, topic) {
+    var hit = null;
+    SECTION_KEYS.forEach(function (sk) { if (!hit) items(sk).forEach(function (x) { if (!hit && x.kind === 'mc' && x.sub === sub && x.it.topic === topic) hit = x.it; }); });
+    return hit ? { stop: hit.stop, nick: hit.nick && hit.nick !== topic ? hit.nick : '' } : {};
+  }
+  function rcType(label) { var id = null; if (RC && RC.types) Object.keys(RC.types).forEach(function (k) { if (RC.types[k] === label) id = k; }); return id; }
+  function drillFor(sub, stop, type) {
+    var d = window.AceMockExplain && (stop || type) ? window.AceMockExplain.drill(sub, stop, type) : null;
+    return d || { href: STUDY[sub].review, label: 'All topics in the ' + STUDY[sub].engine };
+  }
+  function nextAreas(st) {
+    var map = {}, out = [];
+    SECTION_KEYS.forEach(function (sk) {
+      items(sk).forEach(function (x, i) {
+        var a = st.answers[sk][i], ok = a === keyOf(x), sec = NX_SEC[x.sub], key, label, pace = PACE[sk], type = null;
+        if (x.kind === 'mc') { key = x.sub + '|' + x.it.topic; label = x.it.topic; }
+        else if (x.kind === 'pat') { type = x.it.type; key = 'PAT|' + type; label = (PAT.SECTIONS.filter(function (s) { return s.type === type; })[0] || {}).name || type; pace = PAT_PACE[type]; }
+        else { type = x.q.type; key = 'RC|' + type; label = ((RC && RC.types && RC.types[type]) || type) + ' questions'; }
+        var r = map[key] || (map[key] = { section: sec, label: label, correct: 0, total: 0, blank: 0, missSec: [], paceSec: pace, trapN: {}, nightN: {}, sub: x.sub, type: type, stop: x.kind === 'mc' ? x.it.stop : null, nick: x.kind === 'mc' && x.it.nick && x.it.nick !== x.it.topic ? x.it.nick : '' });
+        r.total++;
+        if (ok) { r.correct++; return; }
+        if (a == null) r.blank++;
+        r.missSec.push((st.spent && st.spent[sk] && st.spent[sk][i]) || 0);
+        if (x.kind === 'pat' && a != null) { var tr = x.it.options && x.it.options[a] && x.it.options[a].trap; if (tr) r.trapN[tr] = (r.trapN[tr] || 0) + 1; }
+        if (x.kind === 'mc' && x.it.nights && x.it.nights[0]) r.nightN[x.it.nights[0]] = (r.nightN[x.it.nights[0]] || 0) + 1;
+      });
+    });
+    Object.keys(map).forEach(function (k) {
+      var r = map[k], st2 = STUDY[r.sub];
+      if (r.sub === 'PAT') {
+        var names = (PAT.test && PAT.test.TRAP_NAMES && PAT.test.TRAP_NAMES[r.type]) || {};
+        r.traps = Object.keys(r.trapN).map(function (t) { return { label: names[t] || t, count: r.trapN[t] }; }).sort(function (a, b) { return b.count - a.count; });
+        r.learn = { href: st2.learn + '?night=' + PAT_NIGHT[r.type], label: nightName('pat', PAT_NIGHT[r.type], r.label) };
+        r.drill = { href: '/tools/pat/' + PAT_PAGE[r.type], label: r.label + ' trainer' };
+      } else if (r.sub === 'RC') {
+        var n = RC_NIGHT[r.type] || 3;
+        r.learn = { href: st2.learn + '?night=' + n, label: nightName('rc', n, r.label) };
+        r.drill = { href: st2.review, label: 'Timed passages in the ' + st2.engine };
+      } else {
+        var best = Object.keys(r.nightN).sort(function (a, b) { return r.nightN[b] - r.nightN[a]; })[0];
+        r.learn = best ? { href: st2.learn + '?night=' + best, label: nightName(r.section, +best, r.label) } : { href: st2.learn, label: subjName(r.sub) + ' Chalk Talks' };
+        r.drill = drillFor(r.sub, r.stop, r.type);
+      }
+      out.push(r);
+    });
+    return out;
+  }
   function subjName(k) { return { 'Biology': 'Biology', 'Gen Chem': 'General Chemistry', 'OChem': 'Organic Chemistry', 'PAT': 'Perceptual Ability', 'RC': 'Reading Comprehension', 'QR': 'Quantitative Reasoning' }[k] || k; }
+  /* See it: the matching visual for this question (shared/ace-visuals.js), as a chip. '' when none. */
+  function seeChip(q) { return window.AceVisuals && window.AceVisuals.chipHTML ? window.AceVisuals.chipHTML(q, 'test') : ''; }
   function missHTML1(ms) {
     var x = ms.x, st = STUDY[x.sub], you = ms.ans == null ? 'left open' : L[ms.ans];
     var h = '<div class="miss" style="--c:' + st.c + '"><div class="h">' + SEC[ms.sec].short + ', question ' + (ms.i + 1) + '</div>';
@@ -727,20 +811,24 @@
       if (it.qs) h += '<span class="pm-mol" style="display:block;max-width:300px"><canvas data-smiles="' + esc(it.qs) + '" width="300" height="140"></canvas></span>';
       if (it.img) h += '<img src="' + esc(it.img) + '" alt="' + esc(it.imgAlt || '') + '" style="display:block;max-width:100%;height:auto;margin:6px 0;background:#fff">';
       h += '<div class="a">Your answer: <b>' + (ms.ans == null ? 'left open' : L[ms.ans] + '. ' + show(ms.ans)) + '</b><br>Correct: <b>' + L[it.correct] + '. ' + show(it.correct) + '</b></div>';
-      h += '<div class="why">' + esc(it.why) + (ms.ans != null && it.traps && it.traps[ms.ans] ? '<br><br><b>About your pick:</b> ' + esc(it.traps[ms.ans]) : '') + '</div>';
+      h += '<div class="why">' + (window.AceMockExplain ? window.AceMockExplain.html(it, ms.ans) : esc(it.why)) + '</div>';
       var night = it.nights && it.nights[0];
-      h += '<div class="links"><a href="' + st.learn + (night ? '?night=' + night : '') + '">' + (night ? 'Retold night ' + night + ': ' : 'Retold: ') + esc(it.topic) + '</a><a href="' + st.review + '">' + st.engine + '</a></div>';
+      h += seeChip({ section: x.sub, topic: it.stop || it.topic, topicName: it.topic, stem: it.q });
+      h += '<div class="links"><a href="' + st.learn + (night ? '?night=' + night : '') + '">' + (night ? 'Chalk Talks night ' + night + ': ' : 'Chalk Talks: ') + esc(it.topic) + '</a><a href="' + st.review + '">' + st.engine + '</a></div>';
     } else if (x.kind === 'pat') {
-      var p = x.it, P = PAT[p.type];
-      h += '<div class="q">' + esc(p.prompt) + '</div><div class="pat-area" style="margin-top:8px"><div class="pat-paper" style="max-width:520px">' + P.renderFigure(p) + '</div></div>';
+      var p = x.it, P = PAT[p.type], ex = PAT.explain ? PAT.explain(p, ms.ans) : null;
+      var fig = p.type === 'angles' ? PAT.angles.renderTruth(p) : p.type === 'cubes' ? PAT.cubes.renderFigure(p, { highlight: PAT.cubes.kCubes(p) }) : p.type === 'patternfold' && ex ? PAT.explain.figure(p, ex) : P.renderFigure(p);
+      h += '<div class="q">' + esc(p.prompt) + '</div><div class="pat-area" style="margin-top:8px"><div class="pat-paper" style="max-width:520px">' + fig + '</div></div>';
       h += '<div class="a">Your answer: <b>' + you + '</b>. Correct: <b>' + L[p.answer] + '</b>.</div><div class="pat-area" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' +
         (ms.ans != null ? '<div style="max-width:160px"><div class="note">Your pick</div>' + P.renderOption(p, ms.ans) + '</div>' : '') + '<div style="max-width:160px"><div class="note">Correct</div>' + P.renderOption(p, p.answer) + '</div></div>';
-      h += '<div class="links"><a href="/tools/pat/' + PAT_PAGE[p.type] + '">Practice ' + esc((PAT.SECTIONS.filter(function (s) { return s.type === p.type; })[0] || {}).name || 'this subtest') + '</a><a href="' + st.learn + '">PAT, Retold</a></div>';
+      if (ex) h += PAT.explain.html(ex, { chosen: ms.ans, note: p.type === 'cubes' ? 'Highlighted in the figure: the cubes with exactly ' + p.meta.k + ' painted side' + (p.meta.k === 1 ? '' : 's') + '.' : null });
+      h += seeChip({ section: 'pat', topic: p.type, skill: p.type });
+      h += '<div class="links"><a href="/tools/pat/' + PAT_PAGE[p.type] + '">Practice ' + esc((PAT.SECTIONS.filter(function (s) { return s.type === p.type; })[0] || {}).name || 'this subtest') + '</a><a href="' + st.learn + '">PAT Chalk Talks</a></div>';
     } else {
       var q = x.q, pr = (q.proof || [])[0];
       h += '<div class="q">' + esc(q.stem) + '</div><div class="a">Your answer: <b>' + (ms.ans == null ? 'left open' : L[ms.ans] + '. ' + esc(q.choices[ms.ans])) + '</b><br>Correct: <b>' + L[q.key] + '. ' + esc(q.choices[q.key]) + '</b></div>' +
-        '<div class="why">' + (pr ? '<b>Proof line, paragraph ' + pr.paragraph + ':</b> "' + esc(pr.quote) + '"<br><br>' : '') + esc(q.why) + '</div>' +
-        '<div class="links"><a href="/tools/rc/">Practice this passage in the RC player</a><a href="' + st.learn + '">Reading, Retold</a></div>';
+        '<div class="why">' + (window.AceMockExplain ? window.AceMockExplain.rcHtml(q, ms.ans) : (pr ? '<b>Proof line, paragraph ' + pr.paragraph + ':</b> "' + esc(pr.quote) + '"<br><br>' : '') + esc(q.why)) + '</div>' + seeChip({ section: 'rc', topic: q.type, topicName: (RC && RC.types && RC.types[q.type]) || q.type }) +
+        '<div class="links"><a href="/tools/rc/">Practice this passage in the RC player</a><a href="' + st.learn + '">Reading Chalk Talks</a></div>';
     }
     return h + '</div>';
   }

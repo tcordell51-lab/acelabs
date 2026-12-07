@@ -4,8 +4,12 @@
 // diagnostic stay open to bring in leads; everything else needs a sign-in.
 //
 // The rule is default deny: a page, script or data file that is not named free here is
-// locked. Pictures, fonts, styles, audio and video never reach the gate (see the
-// excludedPath list in netlify/edge-functions/ace-gate.js).
+// locked. Styles, fonts and drawn pictures (png, gif, webp, avif, svg, ico) never reach the
+// gate (see the excludedPath list in netlify/edge-functions/ace-gate.js).
+//
+// Audio, video, captions and photos (mp3, m4a, wav, ogg, mp4, webm, vtt, jpg, jpeg) are gated
+// (2026-11-23: the course narration MP3s were reachable by link). They are locked unless named
+// one by one in FREE_FILES; a free folder prefix does NOT open them.
 
 /** Free pages. Paths are normalized: no trailing slash, no .html, no /index. */
 export const FREE_PAGES = Object.freeze([
@@ -57,7 +61,11 @@ export const FREE_FILE_PREFIXES = Object.freeze(['/shared/', '/sign-in/', '/gc/g
 // /data/topics.json is topic ids and names only (no questions): Labs and the review read it.
 // The sample banks are ten questions a section; they are free files so the rewrite can always reach them.
 export const FREE_FILES = Object.freeze(['/robots.txt', '/favicon.ico', '/data/free/diagnostic-bank.json', '/data/topics.json', '/gc/galvanic/galvanic-walk.js',
-  '/data/free/sample-bio.json', '/data/free/sample-gchem.json', '/data/free/sample-ochem.json', '/data/free/sample-qr-climb.json', '/data/free/sample-qr-dat.json']);
+  '/data/free/sample-bio.json', '/data/free/sample-gchem.json', '/data/free/sample-ochem.json', '/data/free/sample-qr-climb.json', '/data/free/sample-qr-dat.json',
+  // the photo plates the free pages show: /bio/see (eleven), /gc/galvanic, and the home and Labs hubs (brain, galvanic)
+  '/shared/art/plates/alveoli.jpg', '/shared/art/plates/brain.jpg', '/shared/art/plates/chloroplast.jpg', '/shared/art/plates/digestive.jpg',
+  '/shared/art/plates/eye.jpg', '/shared/art/plates/flower.jpg', '/shared/art/plates/galvanic.jpg', '/shared/art/plates/leaf.jpg',
+  '/shared/art/plates/lungs.jpg', '/shared/art/plates/mitochondrion.jpg', '/shared/art/plates/skin.jpg', '/shared/art/plates/villus.jpg']);
 
 /** Question banks that live under a free prefix but are locked. */
 export const LOCKED_FILES = Object.freeze([
@@ -84,6 +92,15 @@ export const FREE_FORMS = Object.freeze({
  * 'ochem' (Thomas, 2026-11-23): the Organic Chemistry pass, $99 for 90 days. It opens every
  * OChem bank and tool and nothing else. The free 10-question OChem sample stays free for
  * everyone (FREE_FILES), so it is not listed here.
+ *
+ * 'gchem' (Thomas, 2026-11-23): the General Chemistry pass, $99 for 90 days. Polished core only:
+ * the Gen Chem hub and its audited public bank (data/gchem.json, after the dedupe and quarantine
+ * list in scripts/bank/gchem-served.json), the labs that carry no question bank of their own, and
+ * GuacaMOLE and the VSEPR lab (their questions are built in and already walked through). Gen Chem
+ * banks not yet audited stay closed to this scope until they are: the tools/gc skill-lesson bank
+ * (/tools/gc/ and its trap library and recognition lab), Gen Chem Retold's night checks
+ * (/tools/gchem/), games/gchem.json in the game shell (served without the dedupe list) and the
+ * private ace-bank-gchem (SCOPE_SECTIONS below). To open one after its audit, add its prefix here.
  */
 export const SCOPES = Object.freeze({
   ochem: Object.freeze([
@@ -93,6 +110,15 @@ export const SCOPES = Object.freeze({
     '/data/ochem.json',           // the OChem practice bank (the audited core)
     '/data/oc-3d.json',           // 3D molecule data
     '/shared/ochem-ledger.js',
+  ]),
+  gchem: Object.freeze([
+    '/gc/',                                // the Gen Chem hub, GuacaMOLE, the VSEPR lab (galvanic is free)
+    '/data/gchem.json',                    // the audited public bank
+    '/tools/gc/trends',                    // periodic trends: trends.html and trends-data.json (no question bank)
+    '/tools/gc/lewis-',                    // Lewis sandbox: lewis-sandbox.html and lewis-molecules.json (no question bank)
+    '/see/',                               // whiteboards (2026-11-25): the Gen Chem subtopic boards and their games.
+                                           // The board data is in /shared/boards/ (already free files), so this opens
+                                           // the gallery page, which also lists the other sections' boards. Thomas to confirm.
   ]),
 });
 
@@ -125,9 +151,13 @@ export function unreleased(pathname) {
 
 /** The bank sections a scope opens in the private-bank functions (ace-bank-pool). */
 // The OChem pass gets no private-bank section until ace-bank-ochem is audited (UNRELEASED_BANK_SECTIONS).
-export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']) });
+// gchem opens no private section: ace-bank-gchem stays hidden from the Gen Chem pass until audited.
+export const SCOPE_SECTIONS = Object.freeze({ ochem: Object.freeze(['ochem']), gchem: Object.freeze([]) });
 
-const MEDIA = /\.(css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|m4a|wav|ogg|mp4|webm|vtt)$/i;
+/** Never gated: styles, fonts, drawn pictures. Keep in step with excludedPath in the edge function. */
+export const MEDIA = /\.(css|png|gif|webp|avif|svg|ico|woff2?|ttf|otf)$/i;
+/** Gated media: locked unless the exact file is in FREE_FILES. */
+export const GATED_MEDIA = /\.(mp3|m4a|wav|ogg|mp4|webm|vtt|jpe?g)$/i;
 
 export function normalize(pathname) {
   let p = String(pathname || '/');
@@ -161,6 +191,7 @@ export function classify(pathname) {
   const p = normalize(pathname);
   const lower = p.toLowerCase();
   if (MEDIA.test(lower)) return 'media';
+  if (GATED_MEDIA.test(lower)) return FREE_FILES.includes(lower) ? 'free' : 'locked';
   if (LOCKED_FILES.includes(lower)) return 'locked';
   if (Object.prototype.hasOwnProperty.call(FREE_FORMS, lower)) return 'locked';
   if (FREE_FILES.includes(lower)) return 'free';

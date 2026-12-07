@@ -6,8 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Student accounts | Ace Labs coach</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="/shared/ace-ui.css?v=9">
 <link rel="stylesheet" href="/sign-in/ace-account.css?v=2">
 </head>
 <body>
@@ -56,7 +55,7 @@
 <script>
 (function () {
   var S = window.AceSession;
-  var PLAN = { free: 'Free', pass: 'Pass', ochem: 'OChem pass', coaching: 'Coaching', crash: 'Crash course', comp: 'Free access', coach: 'Coach' };
+  var PLAN = { free: 'Free', pass: 'Pass', ochem: 'OChem pass', gchem: 'Gen Chem pass', coaching: 'Coaching', crash: 'Crash course', comp: 'Free access', coach: 'Coach' };
   var SECTION = { bio: 'Biology', gchem: 'Gen Chem', gc: 'Gen Chem', ochem: 'OChem', oc: 'OChem', qr: 'QR', rc: 'Reading', pat: 'PAT' };
   var REASON = { know: 'Did not know it', trap: 'Fell for a trap', misread: 'Misread', time: 'Ran out of time', changed: 'Changed a right answer' };
   function $(id) { return document.getElementById(id); }
@@ -95,7 +94,7 @@
     var bits = [];
     if (m.reason) bits.push(REASON[m.reason] || m.reason);
     if (m.trap) bits.push('Trap: ' + m.trap);
-    bits.push(clearedList ? 'Cleared ' + day(m.cleared) : 'Missed ' + day(m.missedAt) + ', ' + m.wins + ' of 2 wins');
+    bits.push(clearedList ? 'Cleared ' + day(m.cleared) : 'Missed ' + day(m.missedAt) + ', ' + m.wins + ' of 3 wins');
     c.appendChild(el('p', 'small', bits.join('. ') + '.'));
     return c;
   }
@@ -107,7 +106,7 @@
       var a = r.account, p = r.progress; current = a;
       $('o-email').textContent = a.email;
       var rows = $('o-rows'); rows.textContent = '';
-      [['Access', PLAN[a.plan] || a.plan], ['Pass until', a.passUntil ? day(a.passUntil) : 'none'], ['OChem pass until', a.ochemUntil ? day(a.ochemUntil) : 'none'], ['Free access', a.comp ? (a.comp.until ? 'until ' + day(a.comp.until) : 'no end date') : 'none'],
+      [['Access', PLAN[a.plan] || a.plan], ['Pass until', a.passUntil ? day(a.passUntil) : 'none'], ['OChem pass until', a.ochemUntil ? day(a.ochemUntil) : 'none'], ['Gen Chem pass until', a.gchemUntil ? day(a.gchemUntil) : 'none'], ['Free access', a.comp ? (a.comp.until ? 'until ' + day(a.comp.until) : 'no end date') : 'none'],
        ['Answers saved', p ? String(p.answers) : 'progress store not set up'], ['Right', p && p.answers ? Math.round(100 * p.right / p.answers) + '%' : 'none yet'], ['Misses cleared', p ? String(p.clearedCount) : '0']]
         .forEach(function (kv) { var d = el('div'); d.appendChild(el('dt', null, kv[0])); d.appendChild(el('dd', null, kv[1])); rows.appendChild(d); });
       var open = $('o-open'), cl = $('o-cleared'); open.textContent = ''; cl.textContent = '';

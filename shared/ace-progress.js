@@ -117,7 +117,7 @@
     };
   }
 
-  /* ---------------- Learn progress (Retold nights) ---------------- */
+  /* ---------------- Learn progress (Chalk Talks nights) ---------------- */
   var RETOLD_PREFIX = { ochem: 'retold', gchem: 'gchem', bio: 'bioret', qr: 'qrret', pat: 'patret', rc: 'rcret' };
   function learnProgress(section, total) {
     var p = RETOLD_PREFIX[section], started = [];
@@ -329,7 +329,7 @@
   }
   /* "Why did you miss it?" (2026-11-16). Stored with the miss; it sets the first return:
      know -> a short lesson first, back tomorrow; time -> untimed first, back tomorrow;
-     trap, misread, changed -> back in 2 days. */
+     trap, misread, changed -> back tomorrow too (the 1, 3, 7 day schedule, 2026-11-24). */
   var REASONS = ['know', 'trap', 'misread', 'time', 'changed'];
   function reason(id, why) {
     if (REASONS.indexOf(why) < 0) throw new Error('unknown reason ' + why);
@@ -337,7 +337,7 @@
     r.reason = why; r.reasonAt = Date.now();
     r.lessonFirst = why === 'know'; r.untimedFirst = why === 'time';
     var d0 = new Date(); d0.setHours(1, 0, 0, 0);
-    r.due = d0.getTime() + ((why === 'know' || why === 'time') ? 1 : 2) * DAY;
+    r.due = d0.getTime() + LEITNER[0] * DAY;
     rs[id] = r; set('review', rs);
     return r;
   }
@@ -462,7 +462,7 @@
       var l = top && window.AceRoute ? window.AceRoute.links(top) : null;
       var lp = learnProgress(ws, 20);
       var n = (l && l.night) || (lp && lp.next) || 1;
-      tasks.push({ kind: 'learn', title: (R.SECTION_SHORT ? R.SECTION_SHORT[ws] : ws) + ', Retold: night ' + n,
+      tasks.push({ kind: 'learn', title: (R.SECTION_SHORT ? R.SECTION_SHORT[ws] : ws) + ' Chalk Talks: night ' + n,
         detail: (window.AceRoute ? window.AceRoute.nightTitle(ws, n) : '') || 'Pick up the course where it helps most.', minutes: 30, href: window.AceIndex.courses[ws].url + '?night=' + n });
     }
     var nt = nextTest();

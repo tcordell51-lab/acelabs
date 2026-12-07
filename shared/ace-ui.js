@@ -19,11 +19,11 @@
      (shared/ace-tabs.js) and the older pages' bar (shared/ace-shell.js). Review lives under Test.
      First match wins, so Test is checked before Labs (a test inside /tools/ is a test). */
   var PLACES = [
-    { id: 'today', label: 'Today', href: '/', match: /^\/(index|ace-labs)?$/ },
+    { id: 'today', label: 'Today', href: '/', match: /^\/(index|ace-labs|plan|onboarding|for-retakers)?$/ },
     { id: 'test', label: 'Test', href: '/tests/', match: /^\/(tests|diagnostic|review|prometric-mock|unified-mock|test-week|test-day-readiness|tools\/(mock|minitests)|tools\/pat\/test)(\/|$)/ },
     { id: 'repair', label: 'Repair', href: '/repair/', match: /^\/repair(\/|$)/ },
     { id: 'progress', label: 'Progress', href: '/progress/', match: /^\/(progress|performance)(\/|$)/ },
-    { id: 'labs', label: 'Labs', href: '/labs/', match: /^\/(labs|learn|bio|gc|oc|qr|rc|pat|games|guides|cheat-sheets|tricks|tools)(\/|$)/ }
+    { id: 'labs', label: 'Labs', href: '/labs/', match: /^\/(labs|see|learn|bio|gc|oc|qr|rc|pat|games|guides|cheat-sheets|tricks|tools)(\/|$)/ }
   ];
   var ORDER = ['today', 'labs', 'test', 'repair', 'progress'];
 
@@ -50,7 +50,14 @@
   /* The phone tab bar: the same five places. Loaded here so every page with a bar has it. */
   function tabs() {
     if (window.AceTabs || document.querySelector('script[src*="/shared/ace-tabs.js"]')) return;
-    var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=3'; t.defer = true; document.head.appendChild(t);
+    var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=5'; t.defer = true; document.head.appendChild(t);
+  }
+
+  /* XP and the daily streak (shared/ace-mastery.js) show in the bar on every page. */
+  function mastery() {
+    if (window.AceMastery) { if (window.AceMastery.pill) window.AceMastery.pill(); return; }
+    if (document.querySelector('script[src*="/shared/ace-mastery.js"]')) return;
+    var t = document.createElement('script'); t.src = '/shared/ace-mastery.js?v=1'; t.async = true; document.head.appendChild(t);
   }
 
   function mount() {
@@ -76,6 +83,7 @@
     btn.addEventListener('click', function () { setOpen(bar.getAttribute('data-open') !== 'true'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
     api.mounted = true;
+    mastery();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

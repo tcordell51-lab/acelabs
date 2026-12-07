@@ -14,7 +14,8 @@
 (function () {
   'use strict';
   if (window.AceShell) return;
-  var VERSION = '3';
+  var VERSION = '4';
+  var CREAM = '5';   /* the ?v= pages use for /shared/ace-cream.css (tests/shell/ace-tokens.test.js) */
   /* Keep in step with PLACES in shared/ace-ui.js. */
   var DOORS = [
     { id: 'today', label: 'Today', href: '/' },
@@ -26,11 +27,11 @@
 
   /* First match wins. Paths are normalized: no trailing slash, no .html, no /index. */
   var RULES = [
-    ['today', /^\/(index|ace-labs)?$/],
+    ['today', /^\/(index|ace-labs|plan|onboarding|for-retakers)?$/],
     ['test', /^\/(tests|diagnostic|review|prometric-mock|unified-mock|test-week|test-day-readiness|tools\/(mock|minitests)|tools\/pat\/test)(\/|$)/],
     ['repair', /^\/repair(\/|$)/],
     ['progress', /^\/(progress|performance)(\/|$)/],
-    ['labs', /^\/(labs|learn|bio|gc|oc|qr|rc|pat|games|guides|cheat-sheets|tricks|tools)(\/|$)/]
+    ['labs', /^\/(labs|see|learn|bio|gc|oc|qr|rc|pat|games|guides|cheat-sheets|tricks|tools)(\/|$)/]
   ];
 
 
@@ -83,12 +84,25 @@
       '#ace-shell[hidden]{display:none!important}' +
       '@media print{#ace-shell{display:none!important}}' +
       'html.ace-shell-on #al-home{display:none!important}' +
-      'html.ace-shell-on header.ace-legacy-nav{display:none!important}';
+      'html.ace-shell-on header.ace-legacy-nav{display:none!important}' +
+      /* self-hosted, the same file ace-ui.css uses: no page loads a font from the network */
+      '@font-face{font-family:"DM Sans";src:url("/shared/fonts/dm-sans.woff2") format("woff2");font-weight:100 1000;font-style:normal;font-display:swap}';
     (document.head || root).appendChild(s);
-    if (!document.getElementById('aui-font')) {
-      var l = document.createElement('link'); l.id = 'aui-font'; l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap';
+    skin();
+  }
+
+  /* The older PAT trainers carry no skin link of their own. Give them the one system
+     (shared/ace-cream.css imports the ace-ui.css tokens) and the PAT family name. */
+  var SKIN = [[/^\/tools\/pat\//, 'pat']];
+  function skin() {
+    if (document.querySelector('link[href*="/shared/ace-cream.css"]')) return;
+    for (var i = 0; i < SKIN.length; i++) {
+      if (!SKIN[i][0].test(location.pathname)) continue;
+      var have = root.getAttribute('data-cream');
+      root.setAttribute('data-cream', have ? have + ' ' + SKIN[i][1] : SKIN[i][1]);
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/shared/ace-cream.css?v=' + CREAM;
       (document.head || root).appendChild(l);
+      return;
     }
   }
 
@@ -127,9 +141,12 @@
   }
 
   /* A tool's own fixed top bar: keep it just under the shell until the shell
-     scrolls away, then let it sit at the top as designed. */
+     scrolls away, then let it sit at the top as designed. The same for a small
+     fixed control pinned in the top corner (a tool's own Menu button): under the
+     shell it could not be seen or pressed until the page was scrolled. */
   var held = [];
   function findFixedBars(host) {
+    for (var k = 0; k < held.length; k++) held[k].el.style.top = '';
     held = [];
     var vw = window.innerWidth;
     var cands = document.querySelectorAll('body > *, body > * > *, body > * > * > *');
@@ -138,9 +155,13 @@
       var cs = getComputedStyle(el);
       if (cs.position !== 'fixed') continue;
       var r = el.getBoundingClientRect();
-      if (r.width < vw * 0.5 || r.height < 24 || r.height > 180) continue;
-      if (Math.abs(parseFloat(cs.top) || 0) > 2) continue;
-      held.push(el);
+      var w = r.width || parseFloat(cs.width) || 0, ht = r.height || parseFloat(cs.height) || 0;   /* a hidden control still has its CSS size */
+      var top = parseFloat(cs.top);
+      if (isNaN(top) || top < -2 || top > 24) continue;
+      var wide = w >= vw * 0.5 && ht >= 24 && ht <= 180 && top <= 2;
+      var corner = w >= 24 && w < vw * 0.5 && ht >= 24 && ht <= 72 && /^(BUTTON|A)$/.test(el.tagName);
+      if (!wide && !corner) continue;
+      held.push({ el: el, top: top });
     }
     hold(host);
   }
@@ -148,14 +169,14 @@
     if (!held.length) return;
     var h = host.hidden ? 0 : host.offsetHeight;
     var off = Math.max(0, h - (window.scrollY || window.pageYOffset || 0));
-    for (var i = 0; i < held.length; i++) held[i].style.top = off + 'px';
+    for (var i = 0; i < held.length; i++) held[i].el.style.top = (held[i].top + off) + 'px';
   }
 
 
   /* The phone tab bar: the same five places. Loaded here so every page with a bar has it. */
   function tabs() {
     if (window.AceTabs || document.querySelector('script[src*="/shared/ace-tabs.js"]')) return;
-    var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=3'; t.defer = true; document.head.appendChild(t);
+    var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=5'; t.defer = true; document.head.appendChild(t);
   }
 
   function mount() {
