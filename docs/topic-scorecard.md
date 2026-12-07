@@ -23,28 +23,28 @@ Flow every topic follows: Learn, Whiteboard, Drill, Game, Quick check, Review (R
 
 | Section | Topics | Average | Best | Worst | At 10 of 10 |
 |---|---|---|---|---|---|
-| General Chemistry | 42 | 6.77 | 8.5 | 5 | 0 |
+| General Chemistry | 42 | 6.68 | 8 | 5 | 0 |
 | Biology | 25 | 5.68 | 7 | 4 | 0 |
-| Organic Chemistry | 14 | 6.68 | 8 | 5.5 | 0 |
+| Organic Chemistry | 14 | 6.96 | 8 | 6 | 0 |
 | Quantitative Reasoning | 49 | 6.12 | 8 | 1.5 | 0 |
 | Perceptual Ability | 6 | 7.00 | 7 | 7 | 0 |
 | Reading Comprehension | 8 | 5.56 | 6.5 | 3.5 | 0 |
-| All | 144 | 6.30 | 8.5 | 1.5 | 0 |
+| All | 144 | 6.30 | 8 | 1.5 | 0 |
 
 Average points per check, across all 144 topics (1.00 is the most):
 
 | Check | Average |
 |---|---|
 | 1. Learn | 0.39 |
-| 2. Whiteboard | 0.60 |
-| 3. Drill depth | 0.49 |
-| 4. Explanation standard | 0.28 |
-| 5. See it | 0.83 |
+| 2. Whiteboard | 0.61 |
+| 3. Drill depth | 0.41 |
+| 4. Explanation standard | 0.33 |
+| 5. See it | 0.84 |
 | 6. Game | 0.60 |
 | 7. Quick check | 0.69 |
 | 8. Review loop | 0.97 |
 | 9. Engagement | 0.83 |
-| 10. Phone and correctness | 0.61 |
+| 10. Phone and correctness | 0.60 |
 
 ### Site-wide features, and what is still missing
 
@@ -52,48 +52,48 @@ Average points per check, across all 144 topics (1.00 is the most):
 - Engagement: XP (10 per right answer, 50 per mastered topic) and a daily streak come from the shared answer record; a mastery ring shows per topic and per section on the hubs. A topic without a quick check has no ring and tops out at 0.5.
 - Review loop: checked by running shared/ace-record.js: a miss came back 1, 3, 7 days apart and cleared after the last return was answered right.
 - Learn, one tap: the hub topic row has a Practice button only. No topic links its lesson, and there is no one-screen lesson per topic, so Learn tops out at 0.5 (a Retold night that covers the topic).
-- Explanation standard, served: of 1745 science and QR drill questions, 0 are served with all four parts (answer line, steps, a trap per wrong choice, check question) and 637 have a full walk-through written in a sidecar that is still review pending.
+- Explanation standard, served: of 1486 science and QR drill questions, 0 are served with all four parts (answer line, steps, a trap per wrong choice, check question) and 753 have a full walk-through written in a sidecar that is still review pending.
 
 ### How the phone point was measured
 
 scripts/measure-phone.mjs at 390 px on 2026-11-24: 188 pages (hubs, Retold courses, every whiteboard, every board game, the arcade, the PAT and Reading tools). A topic gets the point when every page in its flow has no sideways scroll, no text under 13 px, no tap target under 44 px and no JavaScript error. Wrong keys and DAT scope are held by `npm run test:gates` and `npm run test:banks`; a topic also loses the point when the scope file lists it or one of its items.
 
-## General Chemistry (42 topics, average 6.77)
+## General Chemistry (42 topics, average 6.68)
 
 | Topic | Key | Score | Weakest check |
 |---|---|---|---|
-| Periodic Trends | periodic | 8.5 | Learn, Explanation standard, Phone and correctness (0.5) |
 | Mole Conversions | mole-conv | 8 | Learn, Explanation standard, Game and 1 more (0.5) |
-| Acid-Base: pH/pOH/Ka/Kb | ph-basics | 7.5 | Learn, Whiteboard, Explanation standard and 2 more (0.5) |
-| Equilibrium: ICE Table | eq-ice | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
+| Periodic Trends | periodic | 8 | Learn, Drill depth, Explanation standard and 1 more (0.5) |
 | Equilibrium: Kc and Kp | eq-kc | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
-| Equilibrium: Le Châtelier | eq-lechat | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
 | Gas Laws | gas-laws | 7.5 | Learn (0) |
-| Kinetics: Arrhenius + Catalysis | arrhenius | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
 | Limiting Reactant | lim-react | 7.5 | Learn, Whiteboard, Explanation standard and 2 more (0.5) |
 | Solubility Equilibria | ksp | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
 | Solutions and Concentration | solutions | 7.5 | Learn, Whiteboard, Explanation standard and 2 more (0.5) |
-| Thermo: Entropy | entropy | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
 | Thermo: Gibbs ΔG | gibbs | 7.5 | Learn, Whiteboard, Drill depth and 2 more (0.5) |
 | Acid-Base: Buffers | buffers | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
+| Acid-Base: pH/pOH/Ka/Kb | ph-basics | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
 | Acid-Base: Strong vs Weak | strong-weak | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
 | Acid-Base: Titration Curves | titration | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
 | Atomic Structure | atomic | 7 | Learn, Whiteboard, Explanation standard and 3 more (0.5) |
 | Bonding Basics | bonding | 7 | Learn (0) |
 | Calorimetry | calorimetry | 7 | Learn (0) |
+| Equilibrium: ICE Table | eq-ice | 7 | Drill depth (0) |
+| Equilibrium: Le Châtelier | eq-lechat | 7 | Drill depth (0) |
 | Intermolecular Forces | imf-rank | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
+| Kinetics: Arrhenius + Catalysis | arrhenius | 7 | Drill depth (0) |
 | Kinetics: Rate Laws | rate-laws | 7 | Learn (0) |
 | Lewis Structures | lewis | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
-| Nuclear Chemistry | nuclear | 7 | Learn (0) |
 | Quantum Numbers + Photons | quantum-numbers | 7 | Drill depth (0) |
 | Sig Figs and Measurement | sig-figs | 7 | Learn (0) |
-| Std Reduction Potentials | red-pot | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
 | Thermo: Enthalpy | enthalpy | 7 | Learn (0) |
+| Thermo: Entropy | entropy | 7 | Drill depth (0) |
 | VSEPR and Geometry | vsepr | 7 | Learn, Whiteboard, Drill depth and 3 more (0.5) |
 | Electrochem: Galvanic Cells | galvanic | 6.5 | Drill depth (0) |
 | Electrochem: Nernst Eqn | nernst | 6.5 | Learn (0) |
 | Hybridization | hybridization | 6.5 | Drill depth (0) |
+| Nuclear Chemistry | nuclear | 6.5 | Learn, Drill depth (0) |
 | Phase Diagrams | phase-diag | 6.5 | Drill depth (0) |
+| Std Reduction Potentials | red-pot | 6.5 | Drill depth (0) |
 | Electrolysis | electrolysis | 6 | Learn, Drill depth (0) |
 | Equilibrium | equilibrium | 6 | Drill depth, Quick check (0) |
 | Gases | gases | 6 | Drill depth, Quick check (0) |
@@ -135,24 +135,24 @@ scripts/measure-phone.mjs at 390 px on 2026-11-24: 188 pages (hubs, Retold cours
 | Water | water | 4.5 | Drill depth, Explanation standard, Quick check (0) |
 | Cytoskeleton | cytoskeleton | 4 | Learn, Drill depth, Explanation standard and 1 more (0) |
 
-## Organic Chemistry (14 topics, average 6.68)
+## Organic Chemistry (14 topics, average 6.96)
 
 | Topic | Key | Score | Weakest check |
 |---|---|---|---|
-| Acids and bases in OChem | ab-ochem | 8 | Explanation standard (0) |
-| Carbonyl chemistry | carbonyl | 7.5 | Explanation standard (0) |
-| Stereochemistry | stereo-rs | 7.5 | Explanation standard (0) |
-| IR and NMR | spec-ir-nmr | 7 | Explanation standard (0) |
-| Substitution and elimination | mech-sne | 7 | Learn, Explanation standard (0) |
-| Synthesis | synth | 7 | Learn, Explanation standard (0) |
-| Alkene additions | alkene-add | 6.5 | Learn, Explanation standard (0) |
-| Aromaticity and EAS | arom-eas | 6.5 | Explanation standard (0) |
-| Carboxylic acids and derivatives | acids | 6.5 | Explanation standard (0) |
-| Lab techniques | lab | 6.5 | Learn, Explanation standard (0) |
-| Alcohols and ethers | alc-eth | 6 | Learn, Explanation standard (0) |
-| Alkynes | alkyne | 6 | Learn, Explanation standard (0) |
-| Amines | amines | 6 | Learn, Explanation standard (0) |
-| Arrow pushing | mech-arrows | 5.5 | Drill depth, Explanation standard (0) |
+| Acids and bases in OChem | ab-ochem | 8 | Learn, Drill depth, Explanation standard and 1 more (0.5) |
+| Carbonyl chemistry | carbonyl | 8 | Learn, Explanation standard, Game and 1 more (0.5) |
+| IR and NMR | spec-ir-nmr | 7.5 | Learn, Drill depth, Explanation standard and 2 more (0.5) |
+| Stereochemistry | stereo-rs | 7.5 | Learn, Drill depth, Explanation standard and 2 more (0.5) |
+| Substitution and elimination | mech-sne | 7.5 | Learn (0) |
+| Alcohols and ethers | alc-eth | 7 | Drill depth (0) |
+| Arrow pushing | mech-arrows | 7 | Drill depth (0) |
+| Alkene additions | alkene-add | 6.5 | Learn (0) |
+| Amines | amines | 6.5 | Learn, Drill depth (0) |
+| Aromaticity and EAS | arom-eas | 6.5 | Learn, Whiteboard, Drill depth and 4 more (0.5) |
+| Carboxylic acids and derivatives | acids | 6.5 | Drill depth (0) |
+| Lab techniques | lab | 6.5 | Learn (0) |
+| Synthesis | synth | 6.5 | Learn, Drill depth (0) |
+| Alkynes | alkyne | 6 | Learn, Drill depth (0) |
 
 ## Quantitative Reasoning (49 topics, average 6.12)
 
