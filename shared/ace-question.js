@@ -32,7 +32,9 @@
    the answer, why (one line when the item has a walk-through), the trap in the letter picked
    FIRST (when the bank has one; the first pick is the one that tempted), the steps, the
    one-line trick (when the bank has one), the check question (item.check = { q, a }, the
-   answer behind one tap), See it, and a same-skill retry.
+   answer behind one tap), See it, and a same-skill retry. After a miss on a question tagged
+   for the relearn path (shared/ace-relearn.js, when it is on the page and not a hidden draft)
+   a "Fix this now" button sits beside See it and Learn it; opts.fix = false leaves it out.
    opts.review = true (the coach walk-through sitting): the same card, already revealed as a
    miss, with the trap for every other choice listed and the check answer open. Nothing is
    recorded and the keyboard is left alone.
@@ -198,7 +200,8 @@
       });
       actions.hidden = true;
       panel(fb, item, { ok: ok, picked: picked, first: first });
-      if (!ok && opts.onReason) fb.appendChild(whyRow(item, change, opts.onReason));
+      var reason = null;   // the student's own tag for the miss, kept for the relearn path
+      if (!ok && opts.onReason) fb.appendChild(whyRow(item, change, function (r, it) { reason = r; opts.onReason(r, it); }));
       // After any answer, right or wrong: See it, the matching visual (shared/ace-visuals.js). A
       // whiteboard opens in a sheet over the question. Opening it after the answer is free: the
       // answer is already saved as unassisted.
@@ -218,6 +221,17 @@
         learn.addEventListener('click', function () { if (window.AceRecord) window.AceRecord.event('learn-after-miss', { id: item.id, topic: lesson.topic || '' }); });
         var learnRow = fb.querySelector('.aui-q__seerow') || fb.appendChild(el('div', 'aui-q__seerow'));
         learnRow.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:0 8px'; learn.style.marginTop = '8px'; learnRow.appendChild(learn);
+      }
+      // After a miss on a question whose wrong choices are tagged with the must-know they break
+      // (shared/ace-relearn.js): "Fix this now", beside See it and Learn it. It opens the relearn
+      // path over the question, so the set keeps its place. AceRelearn.offer answers null while
+      // a topic's relearn data is still a hidden draft, and then nothing is added here.
+      var fix = !ok && opts.fix !== false && window.AceRelearn && window.AceRelearn.offer ? window.AceRelearn.offer(item, { picked: picked, first: first, reason: function () { return reason; } }) : null;
+      if (fix && fix.open) {
+        var fixBtn = el('button', 'aui-btn aui-btn--sm aui-q__fix', fix.label || 'Fix this now'); fixBtn.type = 'button'; fixBtn.setAttribute('data-fix', fix.topic || '');
+        fixBtn.addEventListener('click', function () { if (window.AceRecord) window.AceRecord.event('fix-after-miss', { id: item.id, topic: fix.topic || '' }); fix.open(); });
+        var fixRow = fb.querySelector('.aui-q__seerow') || fb.appendChild(el('div', 'aui-q__seerow'));
+        fixRow.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:0 8px'; fixBtn.style.marginTop = '8px'; fixRow.appendChild(fixBtn);
       }
       var row = el('div', 'aui-q__actions');
       var next = el('button', 'aui-btn', opts.nextLabel || 'Next question'); next.type = 'button'; next.setAttribute('data-act', 'next');

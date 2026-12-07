@@ -45,8 +45,31 @@ async function diagnostic({ page, rec, base }) {
   }
 }
 
+// The relearn path, in preview (shared/ace-relearn.js): the topic page with its statuses, then
+// every screen of one path: diagnose, the doors, each door, a question answered, and the exit.
+async function relearn({ page, rec }) {
+  await rec('topic page with statuses');
+  if (!(await tap(page, '[data-act="fix-gaps"]'))) return;
+  await rec('relearn: diagnose');
+  await tap(page, '.rl [data-act="doors"]'); await rec('relearn: choose a door');
+  await tap(page, '.rl [data-door="idea"]', { wait: 700 }); await rec('relearn: show me the idea');
+  await tap(page, '.rl [data-act="prove"]'); await rec('relearn: prove it');
+  await tap(page, '.rl .aui-q__choice'); await tap(page, '.rl [data-act="check"]', { wait: 3000 }); await rec('relearn: answer shown');
+  await tap(page, '.rl [data-act="next"]'); await rec('relearn: result or doors');
+  if (await tap(page, '.rl [data-door="teach"]', { wait: 900 })) { await rec('relearn: teach it from the start'); await tap(page, '.rl [data-act="prove"]'); }
+  else await tap(page, '.rl [data-act="prove"]');
+  for (let i = 0; i < 4; i++) {
+    if (!(await page.locator('.rl .aui-q__choice').first().isVisible().catch(() => false))) break;
+    await tap(page, '.rl .aui-q__choice:not([disabled])', { wait: 60 }); await tap(page, '.rl [data-act="check"]', { wait: 200 }); await tap(page, '.rl [data-act="next"]');
+    if (await tap(page, '.rl [data-door="easier"]')) continue;
+    await tap(page, '.rl [data-act="prove"]');
+  }
+  await pause(page, 3000); await rec('relearn: last screen');
+}
+
 export const FLOWS = {
   '/diagnostic.html': diagnostic,
+  '/oc/topic/?t=mech-sne&preview=relearn': relearn,
   '/gc/?check=buffers': sharedSet, '/gc/?run=daily': sharedSet, '/bio/?run=daily': sharedSet, '/oc/?run=daily': sharedSet, '/qr/drill/?run=daily': sharedSet,
 
   // The Summit: thirty OChem questions with a question navigator.

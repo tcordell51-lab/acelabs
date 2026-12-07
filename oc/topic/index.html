@@ -11,7 +11,7 @@
 <style>
   /* The topic page (2026-12-07). Picture first, phone first. Everything is drawn from
      shared/oc-topics.js by the script at the bottom; this file holds no topic words. */
-  .tp { display: grid; gap: var(--aui-7); }
+  .tp { display: grid; gap: var(--aui-7); overflow-x: clip; }   /* the tilted header board must not widen the page */
   .tp-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--aui-t-sm); text-decoration: none; }
   .tp-back:hover { text-decoration: underline; }
   .tp sub, .tp sup { font-size: .72em; line-height: 0; }
@@ -160,6 +160,9 @@
 <script src="/shared/boards/oc3.js?v=1"></script>
 <script src="/shared/ace-clips.js?v=1"></script>
 <script src="/shared/oc-topics.js?v=2"></script>
+<script src="/shared/ace-question.js?v=13"></script>
+<script src="/shared/oc-relearn.js?v=1"></script>
+<script src="/shared/ace-relearn.js?v=1"></script>
 <script src="/shared/ace-ui.js?v=7" defer></script>
 <script>
 (function () {
@@ -241,6 +244,9 @@
       li.appendChild(box); ol.appendChild(li);
     });
     must.appendChild(ol); page.appendChild(must);
+    /* the relearn path (shared/ace-relearn.js): a status on every card, the count, and "Fix my gaps".
+       Nothing is added while the topic's relearn data is a hidden draft. */
+    if (window.AceRelearn && AceRelearn.enabled(t.key)) AceRelearn.decorateTopic({ topic: t.key, list: ol, head: must.firstChild, actions: row });
 
     /* 3. like to know: quieter, folded on a phone */
     var like = el('section', 'tp-sec'); like.id = 'like';
