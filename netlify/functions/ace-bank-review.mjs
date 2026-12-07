@@ -5,6 +5,10 @@
 //   GET  ?id=bio:bio-mtr-014          one item in full (stem, choices, key, the explanation for
 //                                     every choice, skill tag, difficulty; RC adds the passage)
 //   POST { id, decision, note }       decision: approve | fix | reject. A Fix needs a note.
+//   GET  ?section=ochem-depth         the OChem depth batch: public source items hidden from students
+//                                     and queued for his item-by-item review (scripts/bank/ochem-depth.json)
+//   GET  ?section=ochem-depth&export=1   his decisions on that batch, the file
+//                                     scripts/bank/apply-depth-review.mjs reads
 //   GET or POST ?walk=ochem | gchem   the walk-through sign-off sitting (page: /coach/bank-review/walk/),
 //                                     same reviewer check, see netlify/lib/ace-walk-review.mjs
 //
@@ -13,10 +17,10 @@
 // changes for students until he approves.
 import { json } from '../lib/ace-token.mjs';
 import { handleWalk } from '../lib/ace-walk-review.mjs';
-import { BANKS, DECISIONS, blobStore, caller, formStatus, itemById, loadBank, loadJson, loadPassages, readDecisions, reviewConfigured, statusOf, writeDecision } from '../lib/ace-bank-store.mjs';
+import { BANKS, DEPTH_BANKS, DECISIONS, blobStore, caller, formStatus, itemById, loadBank, loadJson, loadPassages, readDecisions, reviewConfigured, statusOf, writeDecision } from '../lib/ace-bank-store.mjs';
 
-const SECTION_BANK = { bio: 'bio', gc: 'gchem', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc' };
-const QUEUE_SECTION = { bio: 'bio', gchem: 'gc', ochem: 'ochem', qr: 'qr', rc: 'rc' };
+const SECTION_BANK = { bio: 'bio', gc: 'gchem', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
+const QUEUE_SECTION = { bio: 'bio', gchem: 'gc', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
 
 export async function handleReview(req, { env = process.env, store, now = Date.now(), opts } = {}) {
   if (!reviewConfigured(env)) return json(503, { ok: false, error: 'not_configured' });
@@ -39,15 +43,22 @@ export async function handleReview(req, { env = process.env, store, now = Date.n
     }
     const bank = SECTION_BANK[url.searchParams.get('section') || 'bio'];
     if (!bank) return json(400, { ok: false, error: 'bad_section' });
-    const q = ((opts && opts.queue) || loadJson('scripts/bank/review-queue.json') || { sections: {} }).sections[QUEUE_SECTION[bank]] || { seed: [], forms: [], bank: [] };
     const byId = Object.fromEntries(loadBank(bank, opts).map((x) => [x.id, x]));
+    if (DEPTH_BANKS[bank] && url.searchParams.get('export')) {
+      // every decision on the batch, with the hash it was made for; the apply step checks each one
+      return json(200, { ok: true, format: 1, kind: 'ace-depth-review', section: QUEUE_SECTION[bank], exportedAt: now,
+        decisions: Object.fromEntries(Object.keys(byId).filter((id) => decisions[id]).map((id) => [id, decisions[id]])) });
+    }
+    // a depth batch is one short list, every item shown: the whole batch is the seed
+    const q = DEPTH_BANKS[bank] ? { seed: Object.keys(byId), forms: [], bank: [] }
+      : ((opts && opts.queue) || loadJson('scripts/bank/review-queue.json') || { sections: {} }).sections[QUEUE_SECTION[bank]] || { seed: [], forms: [], bank: [] };
     const row = (id, part) => { const it = byId[id]; return it ? { id, part, status: statusOf(it, decisions), skill: it.canonName || it.skillName, conf: it.conf, difficulty: it.difficulty } : null; };
     const list = [].concat(q.seed.map((id) => row(id, 'seed')), q.forms.map((id) => row(id, 'forms')), q.bank.map((id) => row(id, 'bank'))).filter(Boolean);
     const counts = { open: 0, approve: 0, fix: 0, reject: 0, changed: 0 };
     list.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
     const seedDone = list.filter((r) => r.part === 'seed' && r.status !== 'open' && r.status !== 'changed').length;
-    const forms = (((opts && opts.forms) || loadJson('scripts/bank/forms.json') || {}).forms || []).map((f) => formStatus(f, decisions, opts));
-    return json(200, { ok: true, section: QUEUE_SECTION[bank], seedSize: q.seed.length, seedDone, counts, items: list, forms, how: who.how });
+    const forms = DEPTH_BANKS[bank] ? [] : (((opts && opts.forms) || loadJson('scripts/bank/forms.json') || {}).forms || []).map((f) => formStatus(f, decisions, opts));
+    return json(200, { ok: true, section: QUEUE_SECTION[bank], depth: !!DEPTH_BANKS[bank], seedSize: q.seed.length, seedDone, counts, items: list, forms, how: who.how });
   }
 
   if (req.method === 'POST') {
