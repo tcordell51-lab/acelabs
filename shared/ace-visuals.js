@@ -508,6 +508,85 @@
       topics: ['detail', 'detail question', 'mainidea', 'main idea', 'function', 'function question', 'passage map', 'except'] }
   ];
 
+  /* Gen Chem subtopic boards (2026-11-25): a cheat sheet (cs-) and a worked problem (wk-) for every canonical
+     Gen Chem subtopic, data in shared/boards/gc3.js to gc8.js. No match phrases yet, so they never take a
+     question chip from the topic boards; /see/ lists them by DAT outline area. Group 'Subtopic boards' keeps
+     them off the Labs page groups. */
+  var GC_SUB = [
+    ['gc_subatomic', 'Subatomic particles and isotopes'],
+    ['gc_electron_config', 'Electron configuration'],
+    ['gc_quantum_numbers', 'Quantum numbers and orbitals'],
+    ['gc_lewis_structures', 'Lewis structures and formal charge'],
+    ['gc_resonance', 'Resonance structures'],
+    ['gc_vsepr_geometry', 'VSEPR and molecular geometry'],
+    ['gc_hybridization', 'Hybridization and sigma and pi bonds'],
+    ['gc_bonding_types', 'Bonding: ionic, covalent and metallic'],
+    ['gc_molecular_polarity', 'Bond and molecular polarity'],
+    ['gc_periodic_trends', 'Periodic trends'],
+    ['gc_mole_concept', 'GuacaMOLE: the mole concept'],
+    ['gc_density_composition', 'Density and percent composition'],
+    ['gc_empirical_molecular', 'Empirical and molecular formulas'],
+    ['gc_balancing_equations', 'Balancing chemical equations'],
+    ['gc_reaction_types', 'Reaction types and predicting products'],
+    ['gc_limiting_reagent', 'Limiting reagent and percent yield'],
+    ['gc_gas_laws', 'Gas laws: Boyle, Charles and combined'],
+    ['gc_ideal_gas', 'Ideal gas law'],
+    ['gc_partial_pressure', "Partial pressure and Dalton's law"],
+    ['gc_kinetic_molecular', "Kinetic molecular theory and Graham's law"],
+    ['gc_intermolecular_forces', 'Intermolecular forces'],
+    ['gc_phase_diagrams', 'Phase diagrams'],
+    ['gc_heating_curves', 'Heating curves and phase changes'],
+    ['gc_vapor_pressure', 'Vapor pressure'],
+    ['gc_solids_unit_cells', 'Types of solids and unit cells'],
+    ['gc_molarity_molality', 'Molarity, molality and normality'],
+    ['gc_dilution', 'Dilution'],
+    ['gc_solubility_rules', 'Solubility rules'],
+    ['gc_net_ionic', 'Net ionic equations'],
+    ['gc_colligative', 'Colligative properties'],
+    ['gc_bronsted_lewis', 'Bronsted and Lewis acids and bases'],
+    ['gc_ph_poh', 'pH and pOH'],
+    ['gc_ka_kb', 'Ka, Kb and conjugate pairs'],
+    ['gc_polyprotic', 'Polyprotic acids'],
+    ['gc_buffers', 'Buffers: the bodyguard pair'],
+    ['gc_titration', 'Titration curves and indicators'],
+    ['gc_keq_kp_ksp', 'Keq, Kp and Ksp'],
+    ['gc_ice_tables', 'ICE tables'],
+    ['gc_le_chatelier', "Le Chatelier's principle"],
+    ['gc_common_ion', 'Common ion effect'],
+    ['gc_enthalpy', 'Enthalpy and heats of reaction'],
+    ['gc_hess_law', "Hess's law"],
+    ['gc_calorimetry', 'Calorimetry and heat capacity'],
+    ['gc_entropy', 'Entropy'],
+    ['gc_gibbs', 'Gibbs free energy and spontaneity'],
+    ['gc_rate_factors', 'Factors that change reaction rate'],
+    ['gc_rate_laws', 'Rate laws and reaction order'],
+    ['gc_integrated_rate_laws', 'Integrated rate laws and half-life'],
+    ['gc_arrhenius', 'Arrhenius and activation energy'],
+    ['gc_mechanisms_rds', 'Mechanisms and the rate-determining step'],
+    ['gc_catalysts', 'Catalysts'],
+    ['gc_oxidation_states', 'Oxidation states and balancing redox'],
+    ['gc_galvanic', 'Galvanic cells: Red Cat, An Ox, Catan'],
+    ['gc_electrolytic', 'Electrolytic cells'],
+    ['gc_faradays', "Faraday's law: electrolysis stoichiometry"],
+    ['gc_nernst', 'The Nernst equation'],
+    ['gc_decay_modes', 'Decay modes'],
+    ['gc_half_life', 'Nuclear half-life'],
+    ['gc_fission_fusion', 'Fission and fusion'],
+    ['gc_binding_energy', 'Binding energy and mass defect'],
+    ['gc_lab_extraction', 'Extraction and distillation'],
+    ['gc_lab_chromatography', 'Chromatography'],
+    ['gc_lab_recrystallization', 'Recrystallization'],
+    ['gc_spectroscopy_beer', "Spectroscopy and Beer's law"]
+  ];
+  GC_SUB.forEach(function (r) {
+    var slug = r[0].replace(/_/g, '-');
+    [['cs-', ': cheat sheet', 'The rule, the formula and the trick, on one board.'], ['wk-', ': worked problem', 'One problem, set up with units first, numbers last, trap circled.']].forEach(function (k) {
+      var t = B(k[0] + slug, 'gchem', r[1] + k[1], k[2], []);
+      t.group = 'Subtopic boards'; t.subtopic = r[0]; t.kind = k[0] === 'cs-' ? 'cheat' : 'worked';
+      TOOLS.push(t);
+    });
+  });
+
   var SECTIONS = [
     { id: 'ochem', name: 'Organic Chemistry', color: '#6b4fa0',
       start: 'Start here: see a reaction family on its map, then fill its wheel from memory.',
@@ -654,7 +733,7 @@
     var go = function () { if (href) root.location.href = href; };
     var run = function () { try { root.AceBoard.ready(function () { if (!root.AceBoard.get(id)) return go(); root.AceBoard.open(id, { from: from }); }); } catch (e) { go(); } };
     if (root.AceBoard) return run();
-    var sc = document.createElement('script'); sc.src = '/shared/ace-board.js?v=5'; sc.onload = run; sc.onerror = go; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = '/shared/ace-board.js?v=8'; sc.onload = run; sc.onerror = go; document.head.appendChild(sc);
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('click', function (e) {

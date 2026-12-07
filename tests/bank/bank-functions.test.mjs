@@ -97,3 +97,19 @@ test('forms: hidden from students until every item is approved; Thomas can previ
   const mk = await (await handleForms(req('ace-bank-forms?form=ACE_1', { headers: student }), { env: ON, store, opts })).json();
   assert.equal(mk.preview, false); assert.equal(mk.mock.sections.qr.length, 1); assert.equal(mk.mock.pat.seed, 'F20261101');
 });
+
+test('scope: the Organic Chemistry pass practices only OChem private items and gets no full-length forms; a free account gets neither', async () => {
+  const store = fakeStore();
+  await store.setJSON('decisions', Object.fromEntries(['bio:b1', 'gc:g1', 'oc:o1', 'qr:q1'].map((id) => [id, { d: 'approve', h: 'h-' + id }])));
+  const tok = async (ent) => ({ cookie: 'ace_session=' + await signToken({ v: 1, typ: SESSION_TYP, sub: 'ALABCDEFGHJK', role: 'student', view: null, ent, src: 'email', acct: 'ALABCDEFGHJK', iat: now(), exp: now() + 3600, until: now() + 86400 }, await sessionSecret(SECRET)) });
+  let j = await (await handlePool(req('ace-bank-pool', { headers: await tok(['ochem', 'free-account']) }), { env: ON, store, opts })).json();
+  assert.deepEqual(j.items.map((x) => x.id), ['oc:o1']);
+  j = await (await handlePool(req('ace-bank-pool', { headers: await tok(['free-account']) }), { env: ON, store, opts })).json();
+  assert.deepEqual(j.items, []);
+  j = await (await handlePool(req('ace-bank-pool', { headers: await tok(['all']) }), { env: ON, store, opts })).json();
+  assert.deepEqual(j.items.map((x) => x.id).sort(), ['bio:b1', 'gc:g1', 'oc:o1', 'qr:q1']);
+  j = await (await handleForms(req('ace-bank-forms', { headers: await tok(['ochem', 'free-account']) }), { env: ON, store, opts })).json();
+  assert.deepEqual(j.forms, []); assert.equal(j.reason, 'pass_required');
+  j = await (await handleForms(req('ace-bank-forms', { headers: await tok(['all']) }), { env: ON, store, opts })).json();
+  assert.deepEqual(j.forms.map((f) => f.id), ['ACE_1']);
+});

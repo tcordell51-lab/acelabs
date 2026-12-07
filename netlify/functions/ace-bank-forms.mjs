@@ -9,12 +9,15 @@
 // Needs a verified session (sign-in on), or Thomas's review key. With the switch off students
 // get no new forms; the four existing full-length tests are unchanged.
 import { json, signInEnabled } from '../lib/ace-token.mjs';
+import { effectiveEnt } from '../lib/ace-access.mjs';
 import { blobStore, caller, formContent, formStatus, loadJson, readDecisions } from '../lib/ace-bank-store.mjs';
 
 export async function handleForms(req, { env = process.env, store, opts } = {}) {
   if (req.method !== 'GET') return json(405, { ok: false, error: 'GET' });
   const who = await caller(req, env);
   if (!who.reviewer && !who.session) return json(200, { ok: true, forms: [], reason: signInEnabled(env) ? 'sign_in_required' : 'sign_in_off' });
+  // full-length forms cover every section: a subject pass or a free account does not open them
+  if (!who.reviewer && !who.coach && !effectiveEnt(who.session).includes('all')) return json(200, { ok: true, forms: [], reason: 'pass_required' });
   store = store || await blobStore(env);
   const decisions = await readDecisions(store);
   const all = (((opts && opts.forms) || loadJson('scripts/bank/forms.json')) || {}).forms || [];

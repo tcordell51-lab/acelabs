@@ -45,14 +45,16 @@
     <section class="aui-stack" aria-labelledby="m-title">
       <h2 class="aui-h2" id="m-title">See it</h2>
       <div class="aui-grid">
-        <a class="aui-card aui-card--flat" href="/see/"><h3 class="aui-h3">Whiteboards</h3><p class="aui-small">Gen Chem drawn big: predict first, then reveal.</p></a>
+        <a class="aui-card aui-card--flat" href="/see/#gchem"><h3 class="aui-h3">Whiteboards</h3><p class="aui-small">Every Gen Chem subtopic drawn twice: a cheat sheet and a worked problem.</p></a>
         <a class="aui-card aui-card--flat" href="/gc/guacamole/"><h3 class="aui-h3">GuacaMOLE</h3><p class="aui-small">Moles are the pit: grams, particles and liters all go through it.</p></a>
         <a class="aui-card aui-card--flat" href="/gc/galvanic/"><h3 class="aui-h3">Galvanic cell</h3><p class="aui-small">Call the electron flow, then watch it run.</p></a>
         <a class="aui-card aui-card--flat" href="/gc/vsepr/"><h3 class="aui-h3">VSEPR in 3D</h3><p class="aui-small">Count domains, call the shape, then turn it.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gchem/" data-full-pass><h3 class="aui-h3">Gen Chem, Retold</h3><p class="aui-small">The course: fourteen nights, each with checks.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/" data-full-pass><h3 class="aui-h3">Skill lessons</h3><p class="aui-small">Worked examples and faded practice for each skill.</p></a>
         <a class="aui-card aui-card--flat" href="/tools/gc/trends.html"><h3 class="aui-h3">Periodic trends</h3><p class="aui-small">Every trend on one table.</p></a>
         <a class="aui-card aui-card--flat" href="/tools/gc/lewis-sandbox.html"><h3 class="aui-h3">Lewis sandbox</h3><p class="aui-small">Build the structure, then the shape.</p></a>
-        <a class="aui-card aui-card--flat" href="/tools/gc/recognition-lab.html"><h3 class="aui-h3">Recognition lab</h3><p class="aui-small">Read curves, diagrams and graphs at a glance.</p></a>
-        <a class="aui-card aui-card--flat" href="/tools/gc/traps.html"><h3 class="aui-h3">Trap library</h3><p class="aui-small">The mistake behind each wrong choice.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/recognition-lab.html" data-full-pass><h3 class="aui-h3">Recognition lab</h3><p class="aui-small">Read curves, diagrams and graphs at a glance.</p></a>
+        <a class="aui-card aui-card--flat" href="/tools/gc/traps.html" data-full-pass><h3 class="aui-h3">Trap library</h3><p class="aui-small">The mistake behind each wrong choice.</p></a>
       </div>
     </section>
 
@@ -76,7 +78,7 @@
 <script src="/shared/ace-skills.js?v=2"></script>
 <script src="/shared/ace-record.js?v=7"></script>
 <script src="/shared/ace-mastery.js?v=1"></script>
-<script src="/shared/ace-visuals.js?v=8"></script>
+<script src="/shared/ace-visuals.js?v=11"></script>
 <script src="/shared/ace-plan.js?v=2"></script>
 <script src="/shared/ace-question.js?v=10"></script>
 <script src="/shared/ace-set.js?v=5"></script>
@@ -87,5 +89,43 @@ AceHub.init({ section: 'gchem', name: 'Gen Chem', bank: '/data/gchem.json', home
   lede: function (count, topics) { return count + ' questions across TOPICS topics. Every question has five choices and a worked reason.'.replace('TOPICS', topics); } });
 </script>
 <script src="/shared/ace-tabs.js?v=5" defer></script>
+<script>
+/* The General Chemistry pass opens the audited core (this bank, GuacaMOLE, VSEPR, trends, Lewis).
+   Gen Chem tools whose question banks are not audited yet stay in the full pass: say so on the card
+   instead of letting a Gen Chem pass holder find out on the upgrade page.
+   Approved by Thomas, 2026-11-23: Gen Chem buyers do not get these tools until their banks are audited. */
+function fullPassTags() {
+  var S = window.AceSession, s = S && S.current && S.current();
+  if (!s || s.src !== 'email' || (S.full && S.full(s))) return;
+  var cards = document.querySelectorAll('[data-full-pass]');
+  for (var i = 0; i < cards.length; i++) {
+    var p = document.createElement('p'); p.className = 'aui-small'; p.style.fontWeight = '700';
+    p.textContent = 'In the full pass'; cards[i].appendChild(p);
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fullPassTags); else fullPassTags();
+</script>
+<script>
+/* Phone floor (2026-11-23 Gen Chem sweep, same as the OChem pages): on a phone no text label is drawn
+   under 12px. Drawings inside SVG keep their own scale. Runs once and on changes. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(max-width: 480px)').matches) return;
+  var busy = false;
+  function floor() {
+    busy = false;
+    var all = document.body ? document.body.getElementsByTagName('*') : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml' || el.dataset.fsFloor) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 12) { el.style.setProperty('font-size', '12px', 'important'); el.dataset.fsFloor = '1'; }
+    }
+  }
+  function soon() { if (!busy) { busy = true; setTimeout(floor, 120); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floor); else floor();
+  window.addEventListener('load', soon);
+  try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* old browser: the first pass stands */ }
+})();
+</script>
 </body>
 </html>

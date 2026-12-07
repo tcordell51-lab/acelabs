@@ -6,32 +6,44 @@
   var K = B.kit, t = K.t, line = K.line, arrow = K.arrow, box = K.box, circ = K.circ, step = K.step, hi = K.hi, dot = K.dot, curve = K.curve;
 
   /* ---------- 1. The mole bridge ---------- */
+  /* The avocado outline, hand-placed around (360, 290): narrow neck up top, wide base, a little lopsided like a real one.
+     Flesh is the skin pulled 12% toward the pit. Every point stays clear of the arrow labels. */
+  var AVO = (function () {
+    var skin = [[360, 186], [381, 191], [396, 208], [405, 232], [417, 257], [429, 284], [432, 313], [424, 343], [404, 366], [379, 380], [358, 383],
+      [336, 380], [313, 367], [294, 344], [288, 314], [292, 285], [303, 258], [315, 233], [324, 209], [339, 192], [360, 186]];
+    return { skin: skin, flesh: skin.map(function (p) { return [Math.round(360 + (p[0] - 360) * 0.88), Math.round(292 + (p[1] - 292) * 0.88)]; }) };
+  })();
   B.add({
     id: 'mole-bridge', section: 'gchem', title: 'The mole bridge',
     sub: 'Grams, particles, gas liters and molarity all cross through moles.',
     svg: K.svg(
-      circ(360, 285, 56, { c: 'ink', w: 5, fill: 'gold', op: 0.22 }), t(360, 297, 'MOLES', { size: 32 }),
+      /* GuacaMOLE: moles are the pit. Skin, flesh, then the pit; every arrow stops at the pit edge. */
+      curve(AVO.skin, { c: '#2f5a24', w: 5, fill: '#3d7a2e', op: 0.92 }),
+      curve(AVO.flesh, { c: '#7fa83f', w: 3, fill: '#d5e8a4', op: 1 }),
+      circ(360, 290, 46, { c: '#4e2f14', w: 4.5, fill: '#8a5a2b', op: 1 }), t(360, 300, 'MOLES', { size: 27, c: '#fff6df' }),
+      step(5, circ(360, 290, 53, { c: 'gold', w: 7 })),
+      t(540, 166, 'GuacaMOLE', { size: 26, c: '#2f5a24', a: 's' }), arrow(532, 162, 408, 218, { c: '#2f5a24', w: 3, head: 12 }),
       box(20, 250, 150, 70, { c: 'blue', fill: 'blue', op: 0.08 }), t(95, 296, 'GRAMS', { size: 30, c: 'blue' }),
       box(550, 250, 150, 70, { c: 'rose', fill: 'rose', op: 0.08 }), t(625, 296, 'PARTICLES', { size: 25, c: 'rose' }),
       box(265, 28, 190, 70, { c: 'purple', fill: 'purple', op: 0.08 }), t(360, 74, 'GAS at STP', { size: 28, c: 'purple' }),
       box(265, 468, 190, 70, { c: 'green', fill: 'green', op: 0.08 }), t(360, 514, 'SOLUTION', { size: 28, c: 'green' }),
-      arrow(176, 274, 298, 274, { c: 'blue' }), arrow(298, 298, 176, 298, { c: 'blue' }),
-      arrow(422, 274, 544, 274, { c: 'rose' }), arrow(544, 298, 422, 298, { c: 'rose' }),
-      arrow(348, 224, 348, 106, { c: 'purple' }), arrow(372, 106, 372, 224, { c: 'purple' }),
-      arrow(348, 346, 348, 462, { c: 'green' }), arrow(372, 462, 372, 346, { c: 'green' }),
+      arrow(176, 274, 315, 274, { c: 'blue' }), arrow(313, 298, 176, 298, { c: 'blue' }),
+      arrow(404, 274, 544, 274, { c: 'rose' }), arrow(544, 298, 406, 298, { c: 'rose' }),
+      arrow(348, 245, 348, 106, { c: 'purple' }), arrow(372, 106, 372, 244, { c: 'purple' }),
+      arrow(348, 335, 348, 462, { c: 'green' }), arrow(372, 462, 372, 336, { c: 'green' }),
       step(1, t(280, 236, '÷ molar mass', { size: 24, c: 'blue', a: 'e' }), t(280, 352, '× molar mass', { size: 24, c: 'blue', a: 'e' })),
       step(2, t(440, 236, '× 6.022 × 10^{23}', { size: 23, c: 'rose', a: 's' }), t(440, 356, '÷ 6.022 × 10^{23}', { size: 23, c: 'rose', a: 's' })),
       step(3, t(336, 172, '× 22.4 L', { size: 24, c: 'purple', a: 'e' }), t(386, 172, '÷ 22.4 L', { size: 24, c: 'purple', a: 's' })),
       step(4, t(336, 412, '÷ liters', { size: 24, c: 'green', a: 'e' }), t(386, 412, 'M × liters', { size: 24, c: 'green', a: 's' })),
-      step(5, circ(360, 285, 72, { c: 'gold', w: 7 }), t(120, 130, 'A to B?', { size: 28, c: 'goldInk' }), t(120, 166, 'mole ratio', { size: 28, c: 'goldInk' }), arrow(196, 160, 300, 236, { c: 'gold', bend: -18 }))
+      step(5, t(120, 130, 'A to B?', { size: 28, c: 'goldInk' }), t(120, 166, 'mole ratio', { size: 28, c: 'goldInk' }), arrow(196, 160, 316, 248, { c: 'gold', bend: -18 }))
     ),
-    predict: { q: 'You have grams of one compound and want particles of it. Which stop can you never skip?', choices: ['Moles', 'Liters', 'Molarity'], answer: 0, why: 'Every conversion crosses the mole. There is no direct bridge between the outer islands.' },
+    predict: { q: 'You have grams of one compound and want particles of it. Which stop can you never skip?', choices: ['Moles', 'Liters', 'Molarity'], answer: 0, why: 'Everything goes through the pit. There is no road from one part of the flesh straight to another.' },
     steps: [
       'Grams to moles: divide by molar mass. Moles back to grams: multiply by it.',
       'Moles to particles: multiply by Avogadro\'s number, 6.022 × 10^{23} per mole.',
       'A gas at STP (0 °C, 1 atm): one mole fills 22.4 L. Multiply moles by 22.4 to get liters.',
       'Solutions: molarity is moles per liter. Moles = M × liters of solution.',
-      'Changing substance A into substance B? Only moles can cross, using the mole ratio from the balanced equation.'
+      'Everything goes through the pit. Moles are the pit of the GuacaMOLE: changing substance A into substance B, only moles cross, on the mole ratio from the balanced equation.'
     ],
     tryIt: [
       { q: 'How many moles are in 36.0 g of H_{2}O (18.0 g/mol)?', choices: ['0.500 mol', '2.00 mol', '648 mol'], answer: 1, why: 'Grams to moles: 36.0 ÷ 18.0 = 2.00 mol.' },

@@ -67,7 +67,8 @@ test('every tool in the inventory is a real file with a known section and group'
   for (const t of V.tools) {
     assert.ok(!ids.has(t.id), 'duplicate id ' + t.id); ids.add(t.id);
     const sec = V.sections.find((s) => s.id === t.section);
-    assert.ok(sec, t.id + ' section'); assert.ok(sec.groups.includes(t.group), t.id + ' group ' + t.group);
+    // Subtopic boards (2026-11-25) are listed on /see/ by outline area, not in a Labs group.
+    assert.ok(sec, t.id + ' section'); assert.ok(sec.groups.includes(t.group) || (t.subtopic && t.group === 'Subtopic boards'), t.id + ' group ' + t.group);
     for (const p of [t.path].concat((t.links || []).map((l) => l.path))) {
       let f = p.split('#')[0].split('?')[0]; if (f.endsWith('/')) f += 'index.html';
       assert.ok(fs.existsSync(path.join(ROOT, f)), t.id + ' missing ' + f);

@@ -5,12 +5,14 @@
 // Thomas just set takes effect without signing in again.
 // A portal sign-in answers { src: 'portal' }: that account lives in the portal.
 import { json, accountsEnabled, sessionFromRequest } from '../lib/ace-token.mjs';
-import { defaultKv, accountById, resolveAccess, mintAccountSession, saveAccount, sessionBody, passUntil, passDays } from '../lib/ace-accounts.mjs';
+import { defaultKv, accountById, resolveAccess, mintAccountSession, saveAccount, sessionBody, passUntil, passDays, offersFor } from '../lib/ace-accounts.mjs';
 
 export function accountView(acct, access) {
   return {
     email: acct.email, id: acct.id, created: acct.created, plan: access.plan, until: access.until || 0,
-    passUntil: passUntil(acct.pass && acct.pass.grants), payments: (acct.pass && acct.pass.grants || []).filter((g) => !g.refunded).length,
+    passUntil: passUntil(acct.pass && acct.pass.grants, 'all'), ochemUntil: passUntil(acct.pass && acct.pass.grants, 'ochem'), gchemUntil: passUntil(acct.pass && acct.pass.grants, 'gchem'),
+    scopes: access.ent.filter((x) => x !== 'free-account'), offers: offersFor(access),
+    payments: (acct.pass && acct.pass.grants || []).filter((g) => !g.refunded).length,
   };
 }
 

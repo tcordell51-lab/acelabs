@@ -61,14 +61,16 @@
   function $(id) { return document.getElementById(id); }
   function show(id) { ['s-wait', 's-off', 's-out', 's-portal', 's-acct'].forEach(function (x) { $(x).hidden = x !== id; }); }
   function day(ms) { return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
-  var PLAN = { free: 'Free account', pass: 'Ace Labs pass', coaching: 'Included with your coaching', crash: 'Included with your crash course', comp: 'Full access from AceTheDAT', coach: 'Coach' };
+  var PLAN = { free: 'Free account', pass: 'Ace Labs pass', ochem: 'Organic Chemistry pass', gchem: 'General Chemistry pass', coaching: 'Included with your coaching', crash: 'Included with your crash course', comp: 'Full access from AceTheDAT', coach: 'Coach' };
 
   function draw(a) {
     $('a-email').textContent = a.email;
     $('a-plan').textContent = PLAN[a.plan] || 'Free account';
     $('row-until').hidden = !a.until;
     if (a.until) $('a-until').textContent = day(a.until);
-    $('get').hidden = a.plan !== 'free';
+    var subject = a.plan === 'ochem' || a.plan === 'gchem';
+    $('get').hidden = a.plan !== 'free' && !subject;
+    if (subject) $('get').textContent = 'Unlock everything';
     $('study').className = a.plan === 'free' ? 'btn alt' : 'btn';
     $('coach').hidden = a.plan !== 'coach';
     show('s-acct');
@@ -95,7 +97,7 @@
         if (r && !r.ok && r.error === 'pending' && ++tries < 8) { setTimeout(attempt, 2500); return; }
         if (r && r.ok && r.account) {
           draw(r.account);
-          $('paid').textContent = 'Thank you. Your pass is active' + (r.account.until ? ' until ' + day(r.account.until) : '') + '.';
+          $('paid').textContent = 'Thank you. Your ' + (r.account.plan === 'ochem' ? 'Organic Chemistry pass' : r.account.plan === 'gchem' ? 'General Chemistry pass' : 'pass') + ' is active' + (r.account.until ? ' until ' + day(r.account.until) : '') + '.';
           $('paid-refund').hidden = false;
           $('paid').hidden = false;
         } else {

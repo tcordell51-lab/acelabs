@@ -51,6 +51,16 @@
   @media (min-width: 900px) { .see-play__card { grid-template-columns: 1fr; grid-template-rows: auto auto auto; row-gap: 6px; justify-items: start; } .see-play__card svg { grid-row: auto; width: 132px; height: 92px; } }
   .see-back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--aui-tap); font-weight: 700; text-decoration: none; }
   .see-next { display: flex; flex-wrap: wrap; gap: var(--aui-3); margin-top: var(--aui-5); }
+  .see-subs { margin-top: var(--aui-5); display: grid; gap: var(--aui-2); }
+  .see-area { background: var(--aui-paper); border: 1px solid var(--aui-line); border-radius: var(--aui-r); }
+  .see-area > summary { min-height: var(--aui-tap); display: flex; align-items: center; padding: 0 var(--aui-4); font-weight: 700; cursor: pointer; }
+  .see-sublist { list-style: none; margin: 0; padding: 0 var(--aui-3) var(--aui-3); display: grid; gap: var(--aui-2); }
+  .see-sublist li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aui-2); padding: var(--aui-2) 0; border-top: 1px solid var(--aui-line); }
+  .see-sublist li b { flex: 1 1 100%; font-size: var(--aui-t-md); line-height: 1.3; }
+  @media (min-width: 700px) { .see-sublist li b { flex: 1 1 auto; } }
+  .see-pill { display: inline-flex; align-items: center; min-height: var(--aui-tap); padding: 0 14px; border-radius: var(--aui-r-pill); border: 1.5px solid var(--aui-line-2); font-weight: 700; font-size: var(--aui-t-sm); text-decoration: none; }
+  .aui a.see-pill { color: var(--aui-ink); }
+  .see-pill:hover { border-color: var(--aui-forest); }
   body[data-mode="board"] #gallery, body[data-mode="gallery"] #one { display: none; }
 </style>
 </head>
@@ -88,10 +98,10 @@
     <div class="see-next" id="see-next"></div>
   </div>
 </main>
-<script src="/shared/ace-visuals.js?v=8"></script>
+<script src="/shared/ace-visuals.js?v=11"></script>
 <script src="/shared/ace-record.js?v=7"></script>
-<script src="/shared/ace-board.js?v=5"></script>
-<script src="/shared/boards/gc.js?v=2"></script>
+<script src="/shared/ace-board.js?v=8"></script>
+<script src="/shared/boards/gc.js?v=4"></script>
 <script src="/shared/boards/bio.js?v=2"></script>
 <script src="/shared/boards/oc.js?v=2"></script>
 <script src="/shared/boards/qr.js?v=2"></script>
@@ -102,6 +112,12 @@
 <script src="/shared/boards/pat.js?v=2"></script>
 <script src="/shared/boards/rc.js?v=2"></script>
 <script src="/shared/boards/oc3.js?v=1"></script>
+<script src="/shared/boards/gc3.js?v=1"></script>
+<script src="/shared/boards/gc4.js?v=1"></script>
+<script src="/shared/boards/gc5.js?v=1"></script>
+<script src="/shared/boards/gc6.js?v=1"></script>
+<script src="/shared/boards/gc7.js?v=1"></script>
+<script src="/shared/boards/gc8.js?v=1"></script>
 <script src="/shared/ace-ui.js?v=7" defer></script>
 <script>
 (function () {
@@ -120,7 +136,7 @@
     if (BACK[from]) { back.textContent = '← ' + BACK[from][1]; if (BACK[from][0]) back.href = BACK[from][0]; else back.addEventListener('click', function (e) { if (history.length > 1) { e.preventDefault(); history.back(); } }); }
     B.mount(document.getElementById('board'), id, { from: from, heading: 'h1', backLabel: BACK[from] ? BACK[from][1] : 'All whiteboards',
       onBack: function () { if (BACK[from] && BACK[from][0]) location.href = BACK[from][0]; else if (BACK[from] && history.length > 1) history.back(); else location.href = '/see/'; } });
-    var all = B.list(), k = all.indexOf(b), nx = all[(k + 1) % all.length], next = document.getElementById('see-next');
+    var all = B.list().filter(function (x) { return !!x.subtopic === !!b.subtopic; }), k = all.indexOf(b), nx = all[(k + 1) % all.length], next = document.getElementById('see-next');
     var a = el('a', 'aui-btn aui-btn--quiet', 'Next board: ' + nx.title); a.href = B.url(nx.id); next.appendChild(a);
     return;
   }
@@ -137,13 +153,14 @@
   var seen = {}; try { seen = JSON.parse(localStorage.getItem('acelabs.boards') || '{}') || {}; } catch (e) { seen = {}; }
   var host = document.getElementById('see-sections'), jump = document.getElementById('see-jump');
   SEC.forEach(function (s) {
-    var boards = B.list().filter(function (x) { return x.section === s[0]; });
+    var all = B.list().filter(function (x) { return x.section === s[0]; });
+    var boards = all.filter(function (x) { return !x.subtopic; }), subs = all.filter(function (x) { return x.subtopic; });
     var tools = V.tools.filter(function (t) { return t.section === s[0] && !t.board; });
     if (!boards.length && !tools.length) return;
     var j = el('a', null, s[1]); j.href = '#' + s[0]; jump.appendChild(j);
     var sec = el('section', 'see-sec'); sec.id = s[0];
     var h = el('header'); h.appendChild(el('h2', 'aui-h2', s[1]));
-    h.appendChild(el('span', null, (boards.length ? boards.length + ' whiteboard' + (boards.length === 1 ? '' : 's') + ', ' : '') + tools.length + ' lab' + (tools.length === 1 ? '' : 's')));
+    h.appendChild(el('span', null, (boards.length ? boards.length + ' whiteboard' + (boards.length === 1 ? '' : 's') + ', ' : '') + (subs.length ? subs.length + ' subtopic boards, ' : '') + tools.length + ' lab' + (tools.length === 1 ? '' : 's')));
     sec.appendChild(h);
     var hero = el('img', 'see-sec__hero'); hero.src = '/shared/art/hero/' + s[0] + '-1200.webp';
     hero.srcset = '/shared/art/hero/' + s[0] + '-640.webp 640w, /shared/art/hero/' + s[0] + '-1200.webp 1200w';
@@ -159,6 +176,26 @@
         t.appendChild(body); grid.appendChild(t);
       });
       sec.appendChild(grid);
+    }
+    if (subs.length) {
+      /* Every subtopic: a cheat sheet and a worked problem, grouped by DAT outline area. */
+      var wrapS = el('div', 'see-subs'); wrapS.appendChild(el('h3', 'aui-h3', 'Every subtopic: cheat sheet and worked problem'));
+      var areas = [], byArea = {};
+      subs.forEach(function (x) { if (!byArea[x.area]) { byArea[x.area] = []; areas.push(x.area); } if (x.kind === 'cheat') byArea[x.area].push(x); });
+      areas.forEach(function (a) {
+        var d = el('details', 'see-area'), sm = el('summary', null, a + ' (' + byArea[a].length + ')'); d.appendChild(sm);
+        var ul = el('ul', 'see-sublist');
+        byArea[a].forEach(function (x) {
+          var li = el('li'), name = x.title.replace(/: cheat sheet$/, ''), wk = B.get(x.id.replace(/^cs-/, 'wk-'));
+          li.appendChild(el('b', null, name));
+          var c = el('a', 'see-pill', 'Cheat sheet'); c.href = B.url(x.id); c.setAttribute('data-board', x.id); li.appendChild(c);
+          if (wk) { var w = el('a', 'see-pill', 'Worked problem'); w.href = B.url(wk.id); w.setAttribute('data-board', wk.id); li.appendChild(w); }
+          if (seen[x.id] || (wk && seen[wk.id])) li.appendChild(el('span', 'see-done', 'Done'));
+          ul.appendChild(li);
+        });
+        d.appendChild(ul); wrapS.appendChild(d);
+      });
+      sec.appendChild(wrapS);
     }
     if (tools.length) {
       var more = el('div', 'see-more');
