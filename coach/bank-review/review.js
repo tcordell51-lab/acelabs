@@ -110,6 +110,12 @@
       box.appendChild(d);
     }
     if (it.fixed) box.appendChild(el('p', 'br-msg', 'Reworded by the audit (before and after: docs/audits/ochem-depth-2026-12-07.md). The key did not move.'));
+    if (it.isNew && it.relearn) {
+      // a new question written for the relearn pilot: its tags, and whether a drawing is still owed
+      var rl = it.relearn, gaps = Object.keys(rl.gaps || {}).map(function (k) { var g = rl.gaps[k]; return k + ': ' + (typeof g === 'string' ? g : 'other (' + g.other + ')'); }).join(', ');
+      box.appendChild(el('p', 'br-msg', 'New question, written for the relearn path (docs/audits/relearn-mech-sne-2026-12-07.md). Must know: ' + rl.mustKnow + '. Level ' + rl.level + ', format: ' + rl.format + '. A miss diagnoses: ' + gaps + '.'));
+      if (rl.needsDrawing) box.appendChild(el('p', 'br-msg', 'Still needs a drawing the question screen cannot show yet: ' + (rl.drawingNote || '')));
+    }
     box.appendChild(el('p', 'br-stem', it.stem));
     if (it.img) { var im = el('img', 'br-img'); im.src = it.img; im.alt = it.imgAlt || ''; box.appendChild(im); }
     var ul = el('ol', 'br-choices');

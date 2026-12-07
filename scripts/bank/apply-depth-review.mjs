@@ -13,12 +13,14 @@
 //           the next OChem walk-through sitting.
 //   approve, but the text changed since      nothing: it needs review again
 //   fix or reject                            nothing is served; the note is printed for the next pass
+// A new question (the manifest's "new" list) has no near-duplicate group and no fix: its approval
+// is recorded the same way, and its walk-through joins the next sitting the same way.
 // Nothing is served by this script. The bank build serves an approved item only while the source
 // text still has the approved hash (scripts/build-ace-banks.mjs). After it, run the steps it prints.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEPTH_FILE, DEPTH_BANK } from './depth.mjs';
+import { DEPTH_FILE, DEPTH_BANK, depthEntry } from './depth.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const MUST_REASON = 'New to the served bank (OChem depth batch): first review of its walk-through.';
@@ -34,7 +36,7 @@ export function applyDepth(data, exp, { reviewer = 'Thomas' } = {}) {
   const { manifest, dedupe, fixes, must } = out;
   const approved = [], waiting = [];
   for (const it of out.bank.items) {
-    const id = it.bankId, d = (exp.decisions || {})[it.id], m = manifest.items[id];
+    const id = it.bankId, d = (exp.decisions || {})[it.id], m = depthEntry(manifest, id);
     if (!m) { problems.push(it.id + ': not a listed candidate'); continue; }
     if (!d) { waiting.push({ id: it.id, why: 'not reviewed yet' }); continue; }
     if (d.d !== 'approve') { waiting.push({ id: it.id, why: (d.d === 'fix' ? 'fix requested' : 'rejected') + (d.note ? ': ' + d.note : '') }); continue; }

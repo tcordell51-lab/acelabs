@@ -19,7 +19,7 @@
 // Authored batches, one JSON record per line, written by hand in new wording:
 //   public:  scripts/bank/out/rewrite-<section>/batch-NN.jsonl
 //   private: DIR/ace-bank-<section>/rewrite-v2/batch-NN.jsonl
-//   { id, key, answer, trick, steps: [...], traps: { B: '...' }, check: { q, a }, calc?, flag? }
+//   { id, key, answer, trick, steps: [...], traps: { B: '...' }, check: { q, a }, calc?, flag?, mustKnow? }
 //   trick: 'electrons' | 'redcat' | 'moles'       Thomas's approved lines (2026-11-19), only where they fit
 //        | 'd:<code>'                            a draft line from scripts/bank/draft-tricks.json
 //        | 'draft: text'                         a one-off draft line
@@ -72,7 +72,7 @@ function load() {
   let items = [];
   if (DEPTH) {
     for (const it of JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/bank/out/ochem-depth.json'), 'utf8')).items)
-      items.push({ id: it.id, sub: it.canon || it.skill || '', stem: it.stem, choices: it.choices, key: L[it.answer], why: it.why, fast: '', wrong: {}, trick: '', prov: 'Ace Labs source bank, depth batch, hidden until approved' });
+      items.push({ id: it.id, sub: it.canon || it.skill || '', stem: it.stem, choices: it.choices, key: L[it.answer], why: it.why, fast: '', wrong: {}, trick: '', prov: it.isNew ? 'written for the relearn pilot, hidden until approved' : 'Ace Labs source bank, depth batch, hidden until approved' });
     return { items, dir: path.join(ROOT, 'scripts/bank/out/rewrite-ochem'), sidecar: path.join(ROOT, 'scripts/bank/out/ochem-depth-explanations-standard.json'), name: 'scripts/bank/out/ochem-depth.json (depth batch, not served)' };
   }
   if (SECTION === 'rc') {
@@ -112,6 +112,7 @@ const done = {}, refused = [], hiddenDup = [];
 // near-duplicate groups hidden from the bank (scripts/bank/<section>-dedupe.json): their old walk-throughs are skipped, not refused
 const dedupeFile = path.join(ROOT, `scripts/bank/${SECTION}-dedupe.json`);
 const HIDDEN = new Set(fs.existsSync(dedupeFile) ? JSON.parse(fs.readFileSync(dedupeFile, 'utf8')).groups.flatMap((g) => g.hide.map((x) => (SECTION === 'ochem' ? 'oc:' : '') + x)) : []);
+const NEW_DRAFTS = new Set(SECTION === 'ochem' ? Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/bank/ochem-depth.json'), 'utf8')).new || {}).map((x) => 'oc:' + x) : []);
 if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) => /^batch-\d+\.jsonl$/.test(x)).sort()) {
   fs.readFileSync(path.join(set.dir, f), 'utf8').split('\n').forEach((line, ln) => {
     if (!line.trim()) return;
@@ -119,6 +120,7 @@ if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) =
     const it = byId[r.id];
     if (!it && DEPTH) return;                                         // the depth merge takes only the depth batch's records
     if (!it && HIDDEN.has(r.id)) { hiddenDup.push(r.id); return; }   // a near duplicate hidden from the bank: kept on file, not served
+    if (!it && NEW_DRAFTS.has(r.id)) return;                         // a new question waiting for approval (depth manifest, new): its record lives in the depth sidecar
     if (!it) { refused.push(`${r.id}: not in the bank`); return; }
     const why = [];
     if (r.key !== it.key) why.push(`key ${r.key} is not the bank key ${it.key}`);
@@ -135,6 +137,7 @@ if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) =
     if (it.passage) sources.push(`Passage ${it.passage}${it.proof ? '; proof line ' + it.proof.split(':')[0] : ''}.`);
     if (trick && trick.src) sources.push(`Thomas's line: ${trick.src}, approved ${trick.approved}.`);
     const explain = { answer: r.answer, trick, steps: r.steps, traps, check: r.check, sources };
+    if (r.mustKnow) explain.mustKnow = String(r.mustKnow);   // the must-know id this walk-through harps on (relearn path)
     why.push(...W.validate(explain));
     if (why.length) { refused.push(`${r.id}: ${why.join('; ')}`); return; }
     done[r.id] = { id: it.id, key: it.key, subtopic: it.sub, status: 'rewritten', method: 'new-wording', review: 'pending', reasons: [],

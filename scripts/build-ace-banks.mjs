@@ -23,7 +23,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { DEPTH_FILE, DEPTH_BANK, DEPTH_SIDECAR, depthHash, depthApproved, withFix } from './bank/depth.mjs';
+import { DEPTH_FILE, DEPTH_BANK, DEPTH_SIDECAR, depthHash, depthApproved, depthEntry, newProblems, withFix } from './bank/depth.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // One canonical skill tag, the same in the browser (shared/ace-skills.js): repair matches skill
@@ -133,8 +133,16 @@ const OC_HIDDEN = new Set(JSON.parse(read('scripts/bank/ochem-dedupe.json')).gro
 const DEPTH = JSON.parse(read(DEPTH_FILE));
 const ocItem = (q) => ({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
   stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
+// A new question (DEPTH.new: written for the relearn pilot, not a source-bank item) as a bank item.
+// Its drawing, a file under scripts/bank/relearn-figs/, rides on the stem as a data: URI.
+const ocNew = (id, q) => {
+  const it = ocItem({ id, ...q });
+  if (q.canon) it.canon = q.canon;
+  if (q.fig) { it.img = 'data:image/svg+xml;base64,' + Buffer.from(read(q.fig)).toString('base64'); it.imgAlt = clean(q.figAlt); }
+  return it;
+};
 function ochem() {
-  const out = [], skipped = [], depth = [];
+  const out = [], skipped = [], depth = [], taken = new Set((DAT.ochem || []).map((q) => q.id));
   for (const q of DAT.ochem || []) {
     const valid = Array.isArray(q.opts) && q.opts.length === 5 && q.why && OC_NAMES[q.topic];
     const d = DEPTH.items[q.id];
@@ -142,6 +150,15 @@ function ochem() {
     // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
     if (q._quarantine || OC_HIDDEN.has(q.id) || !valid || (d && !depthApproved(DEPTH, q.id, ocItem(q)))) { skipped.push(q.id); continue; }
     out.push(ocItem(q));
+  }
+  // New questions: every one is a review card; it joins the served bank, after the source items,
+  // only while the manifest holds the approval of its exact text and drawing.
+  for (const [id, q] of Object.entries(DEPTH.new || {})) {
+    const bad = newProblems(id, q, taken).concat(DEPTH.items[id] ? ['listed under items too'] : [], OC_NAMES[q.topic] ? [] : ['unknown topic']);
+    if (bad.length) { for (const b of bad) problems.push('ochem-depth ' + id + ': ' + b); continue; }
+    const it = ocNew(id, q);
+    depth.push(it);
+    if (depthApproved(DEPTH, id, it)) out.push(ocNew(id, q));
   }
   return { name: 'ochem', source: 'scripts/dat-mock-bank.json (OChem, five choices with a worked reason)', items: out, skipped, depth };
 }
@@ -267,12 +284,15 @@ for (const bank of BANKS) {
   validate(depth);
   const listed = Object.keys(DEPTH.items), got = new Set(depth.items.map((it) => it.id.slice(3)));
   for (const id of listed) if (!got.has(id)) problems.push('ochem-depth ' + id + ': listed in ' + DEPTH_FILE + ' but not a five-choice source item');
-  for (const id of Object.keys(DEPTH.approved || {})) if (!DEPTH.items[id]) problems.push('ochem-depth ' + id + ': approved but not a listed candidate');
+  for (const id of Object.keys(DEPTH.approved || {})) if (!depthEntry(DEPTH, id)) problems.push('ochem-depth ' + id + ': approved but not a listed candidate');
   const side = fs.existsSync(path.join(ROOT, DEPTH_SIDECAR)) ? Object.fromEntries(JSON.parse(read(DEPTH_SIDECAR)).records.map((r) => [r.id, r])) : {};
   const L5 = ['A', 'B', 'C', 'D', 'E'];
   const items = depth.items.map((it) => {
-    const m = DEPTH.items[it.id.slice(3)], ex = (side[it.id] || {}).explain, a = (DEPTH.approved || {})[it.id.slice(3)];
-    return { ...it, bankId: it.id.slice(3), bank: 'ace-bank-ochem-depth', skillName: it.skillName, canonName: it.skillName, outcome: m.outcome, fixed: !!m.fix,
+    const isNew = !DEPTH.items[it.id.slice(3)];
+    const m = depthEntry(DEPTH, it.id.slice(3)), ex = (side[it.id] || {}).explain, a = (DEPTH.approved || {})[it.id.slice(3)];
+    // a new question also shows its relearn tags and whether it still waits for a drawing
+    const extra = isNew ? { isNew: true, relearn: { mustKnow: m.mustKnow, level: m.level, format: m.format, gaps: m.gaps, needsDrawing: m.needsDrawing, ...(m.drawingNote ? { drawingNote: m.drawingNote } : {}) } } : {};
+    return { ...it, bankId: it.id.slice(3), bank: 'ace-bank-ochem-depth', skillName: it.skillName, canonName: it.skillName, outcome: isNew ? 'new' : m.outcome, fixed: !!m.fix, ...extra,
       traps: L5.map((x, i) => (i === it.answer || !ex || !ex.traps || !ex.traps[x] ? null : plainText(ex.traps[x]))), trick: '', hash: depthHash(it), approved: !!(a && a.h === depthHash(it)) };
   });
   const file = path.join(ROOT, DEPTH_BANK), body = JSON.stringify({ format: 1, bank: 'ace-bank-ochem-depth', batch: DEPTH.batch, status: 'AI-checked only; hidden from students until Thomas approves each item', count: items.length, items });

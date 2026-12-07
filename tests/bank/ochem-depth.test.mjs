@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { depthHash, depthApproved, withFix, DEPTH_FILE, DEPTH_BANK, DEPTH_SIDECAR } from '../../scripts/bank/depth.mjs';
+import { depthHash, depthApproved, depthEntry, newProblems, withFix, DEPTH_FILE, DEPTH_BANK, DEPTH_SIDECAR } from '../../scripts/bank/depth.mjs';
 import { applyDepth, MUST_REASON } from '../../scripts/bank/apply-depth-review.mjs';
 import { handleReview } from '../../netlify/functions/ace-bank-review.mjs';
 import { handlePool } from '../../netlify/functions/ace-bank-pool.mjs';
@@ -17,6 +17,8 @@ const manifest = read(DEPTH_FILE), bank = read(DEPTH_BANK), dedupe = read('scrip
 const src = new Map(read('scripts/dat-mock-bank.json').ochem.map((q) => [q.id, q]));
 const served = new Map(read('data/ochem.json').items.map((x) => [x.id, x]));
 const ids = Object.keys(manifest.items);
+// new questions (written for the relearn pilot, not source-bank items): cards in the same review
+const newIds = Object.keys(manifest.new || {});
 const L = 'ABCDE';
 
 test('every candidate is a real five-choice source item from a group that serves one item', () => {
@@ -57,10 +59,10 @@ test('nothing unapproved is served: a candidate is in data/ochem.json only with 
     if (!manifest.approved[id]) assert.ok(!srv, id + ': not approved, so not served');
     if (srv) { approvedNow++; assert.equal(depthHash(srv), manifest.approved[id].h, id + ': the served text is the approved text'); }
   }
-  for (const id of Object.keys(manifest.approved)) assert.ok(manifest.items[id], id + ': only a listed candidate can be approved');
+  for (const id of Object.keys(manifest.approved)) assert.ok(depthEntry(manifest, id), id + ': only a listed candidate can be approved');
   // the audited core is 192 items; the bank grows only by approved candidates
   assert.equal(served.size, 192 + approvedNow);
-  assert.equal(bank.items.length, ids.length);
+  assert.equal(bank.items.length, ids.length + newIds.length);
   assert.equal(bank.items.filter((x) => x.approved).length, approvedNow);
 });
 
@@ -106,7 +108,7 @@ test('apply: an approval is recorded only for the reviewed text; fix, reject and
   const res = applyDepth(data, exp);
   assert.ok(res.ok, res.problems.join('; '));
   assert.deepEqual(res.approved, [a.id]);
-  assert.deepEqual(res.waiting.map((w) => w.id), [b.id, c.id]);
+  assert.deepEqual(res.waiting.map((w) => w.id), [b.id, c.id].concat(bank.items.slice(3).map((x) => x.id)), 'a card with no decision waits');
   assert.deepEqual(res.data.manifest.approved[a.bankId], { h: a.hash, by: 'Thomas', via: 'thomas', at: '2026-12-08' });
   assert.ok(!res.data.manifest.approved[b.bankId] && !res.data.manifest.approved[c.bankId]);
   const g = res.data.dedupe.groups.find((x) => x.name === manifest.items[a.bankId].group);
@@ -121,6 +123,58 @@ test('apply: an approval is recorded only for the reviewed text; fix, reject and
     assert.ok(!('correct' in r2.data.fixes.fixes[fx.bankId]));
     assert.ok(!data.fixes.fixes[fx.bankId] || manifest.approved[fx.bankId], 'not in the fix list before approval');
   }
+});
+
+/* ---- new questions (manifest.new): the same review, the same rule ---- */
+test('new questions: full text in the manifest, never a source-bank id, five choices, a gap on every wrong choice', () => {
+  assert.ok(newIds.length >= 1);
+  const taken = new Set(src.keys());
+  for (const id of newIds) {
+    const q = manifest.new[id];
+    assert.deepEqual(newProblems(id, q, taken), [], id);
+    assert.ok(!src.has(id) && !manifest.items[id], id + ' is not a source item');
+    const it = bank.items.find((x) => x.bankId === id);
+    assert.ok(it && it.isNew && it.outcome === 'new', id + ' is a review card');
+    assert.equal(it.stem, q.q); assert.deepEqual(it.choices, q.opts); assert.equal(it.answer, q.correct);
+    assert.equal(!!it.img, !!q.fig, id + ': the drawing rides on the card');
+    if (q.fig) assert.ok(it.img.startsWith('data:image/svg+xml;base64,') && it.imgAlt, id);
+    assert.deepEqual(it.relearn, { mustKnow: q.mustKnow, level: q.level, format: q.format, gaps: q.gaps, needsDrawing: q.needsDrawing, ...(q.drawingNote ? { drawingNote: q.drawingNote } : {}) });
+    assert.ok(!served.has('oc:' + id) || manifest.approved[id], id + ': not served without an approval');
+  }
+  // the key is not parked in one position
+  assert.ok(new Set(newIds.map((id) => manifest.new[id].correct)).size >= 4);
+  // the checks themselves refuse a bad entry
+  const q = manifest.new[newIds[0]];
+  assert.ok(newProblems(newIds[0], { ...q, solved: 'ABCDE'[(q.correct + 1) % 5] }, taken).length, 'a second solve that disagrees');
+  assert.ok(newProblems(newIds[0], { ...q, gaps: {} }, taken).length, 'no gaps');
+  assert.ok(newProblems([...taken][0], q, taken).length, 'a source-bank id');
+  assert.ok(newProblems(newIds[0], { ...q, gaps: { ...q.gaps, ['ABCDE'[q.correct]]: 'sne-mk1' } }, taken).length, 'a gap on the key');
+});
+
+test('new questions: the approval covers the drawing, and a new question is served only with it', () => {
+  const it = bank.items.find((x) => x.isNew && x.img), id = it.bankId;
+  assert.notEqual(depthHash(it), depthHash({ ...it, img: it.img + 'x' }), 'a changed drawing is a changed question');
+  assert.notEqual(depthHash(it), depthHash({ ...it, img: undefined }));
+  const plain = bank.items.find((x) => !x.img);
+  assert.equal(depthHash(plain), depthHash({ stem: plain.stem, choices: plain.choices, answer: plain.answer, why: plain.why }), 'no drawing: the hash is what it always was');
+  assert.equal(depthApproved({ items: manifest.items, new: manifest.new, approved: {} }, id, it), false);
+  assert.equal(depthApproved({ items: manifest.items, new: manifest.new, approved: { [id]: { h: it.hash, by: 'Thomas', at: '2026-12-08' } } }, id, it), true);
+  assert.equal(depthApproved({ items: manifest.items, new: {}, approved: { [id]: { h: it.hash, by: 'Thomas', at: '2026-12-08' } } }, id, it), false, 'not listed, not approved');
+});
+
+test('new questions: the walk-through names its must-know, and apply records an approval without touching the duplicate groups', () => {
+  const side = new Map(read(DEPTH_SIDECAR).records.map((r) => [r.id, r]));
+  for (const id of newIds) assert.equal(side.get('oc:' + id).explain.mustKnow, manifest.new[id].mustKnow, id);
+  const data = { manifest, bank, dedupe, fixes: read('scripts/bank/ochem-fixes.json'), must: read('scripts/bank/walk-review-must.json') };
+  const n = bank.items.find((x) => x.isNew), at = Date.UTC(2026, 11, 8);
+  const res = applyDepth(data, { kind: 'ace-depth-review', section: 'ochem-depth', decisions: { [n.id]: { d: 'approve', h: n.hash, at, by: 'thomas' } } });
+  assert.ok(res.ok, res.problems.join('; '));
+  assert.deepEqual(res.approved, [n.id]);
+  assert.deepEqual(res.data.manifest.approved[n.bankId], { h: n.hash, by: 'Thomas', via: 'thomas', at: '2026-12-08' });
+  assert.deepEqual(res.data.dedupe, dedupe); assert.deepEqual(res.data.fixes, data.fixes);
+  assert.equal(res.data.must.ochem.ids[n.id], MUST_REASON);
+  const stale = applyDepth(data, { kind: 'ace-depth-review', section: 'ochem-depth', decisions: { [n.id]: { d: 'approve', h: 'other-text', at, by: 'thomas' } } });
+  assert.deepEqual(stale.approved, []);
 });
 
 /* ---- the coach review page's function ---- */

@@ -1,7 +1,7 @@
 {
  "format": 1,
  "batch": "ochem-depth-2026-12-07",
- "note": "OChem depth batch (audit: docs/audits/ochem-depth-2026-12-07.md). Hidden source items that passed a fresh audit and test a different skill or trap than the one item their near-duplicate group serves. Nothing here is served: scripts/build-ace-banks.mjs leaves an id listed under items out of data/ochem.json until approved holds Thomas's recorded approval of the exact text (scripts/bank/apply-depth-review.mjs writes it from his decisions on /coach/bank-review/, OChem depth tab). fix: a proposed rewording, shown to Thomas and applied to the source only after he approves it; a fix never moves a key. quarantine and keyDisputes are the audit's lists for him (ids and reasons only).",
+ "note": "OChem depth batch (audit: docs/audits/ochem-depth-2026-12-07.md). Hidden source items that passed a fresh audit and test a different skill or trap than the one item their near-duplicate group serves. Nothing here is served: scripts/build-ace-banks.mjs leaves an id listed under items out of data/ochem.json until approved holds Thomas's recorded approval of the exact text (scripts/bank/apply-depth-review.mjs writes it from his decisions on /coach/bank-review/, OChem depth tab). fix: a proposed rewording, shown to Thomas and applied to the source only after he approves it; a fix never moves a key. quarantine and keyDisputes are the audit's lists for him (ids and reasons only). new: questions written for the relearn pilot (docs/audits/relearn-mech-sne-2026-12-07.md). They are not source-bank items: the full text lives here, they are cards in the same review, and the same rule holds (served only while approved holds the hash of the exact text, drawing included). mustKnow, level, format, gaps and step (which line of its walk-through states the must-know, counted from 1) are the relearn tags (shared/oc-relearn.js reads them); needsDrawing: the question still needs a drawing the question screen cannot show.",
  "items": {
   "OC_aci184": {
    "outcome": "pass",
@@ -31,6 +31,283 @@
     },
     "note": "Stem said a saturated aqueous NaOH layer, which is not an extraction wash (1 M is). Choices C (a benzoyl ether by SN2) and E (reduction to benzaldehyde by NaOH) came from no real misconception; replaced with the two layer mistakes students make. Key unchanged (D)."
    }
+  }
+ },
+ "new": {
+  "OC_rl001": {
+   "topic": "mech-sne",
+   "difficulty": 1,
+   "canon": "oc_sub_elim",
+   "q": "In which alkyl bromide is the bromine on a secondary carbon?",
+   "opts": [
+    "1-Bromo-2-methylbutane",
+    "2-Bromo-2-methylbutane",
+    "2-Bromo-3-methylbutane",
+    "1-Bromo-2,2-dimethylpropane",
+    "(Bromomethyl)cyclohexane"
+   ],
+   "correct": 2,
+   "solved": "C",
+   "why": "Count the carbons bonded to the carbon that holds Br. In 2-bromo-3-methylbutane that carbon has two carbon neighbors, so it is secondary.",
+   "mustKnow": "sne-mk1",
+   "level": 1,
+   "format": "name-assign",
+   "gaps": {
+    "A": "sne-mk1",
+    "B": "sne-mk1",
+    "D": "sne-mk1",
+    "E": "sne-mk1"
+   },
+   "step": 1,
+   "fig": "scripts/bank/relearn-figs/OC_rl001.svg",
+   "figAlt": "Five skeletal structures labeled A to E, each an alkyl bromide.",
+   "needsDrawing": false
+  },
+  "OC_rl002": {
+   "topic": "mech-sne",
+   "difficulty": 2,
+   "canon": "oc_sn2_mechanism",
+   "q": "1-Bromo-2-methylpropane is stirred with sodium azide (NaN3) in DMSO. Which statement correctly describes the carbon that holds the leaving group and the path it takes?",
+   "opts": [
+    "It is primary, so azide displaces bromide in one SN2 step.",
+    "It is tertiary, so it ionizes and reacts by SN1.",
+    "It is secondary, so SN1 and SN2 run at similar rates.",
+    "It is tertiary, so the back side is blocked and nothing happens.",
+    "It is primary, so it ionizes to a primary carbocation first."
+   ],
+   "correct": 0,
+   "solved": "A",
+   "why": "The bromine sits on a CH2 with one carbon neighbor, so that carbon is primary. A primary carbon with a strong nucleophile in DMSO reacts by SN2.",
+   "mustKnow": "sne-mk1",
+   "level": 2,
+   "format": "words",
+   "gaps": {
+    "B": "sne-mk1",
+    "C": "sne-mk1",
+    "D": "sne-mk1",
+    "E": "sne-mk3"
+   },
+   "step": 1,
+   "fig": "scripts/bank/relearn-figs/OC_rl002.svg",
+   "figAlt": "Skeletal structure of 1-bromo-2-methylpropane.",
+   "needsDrawing": false
+  },
+  "OC_rl003": {
+   "topic": "mech-sne",
+   "difficulty": 1,
+   "canon": "oc_sn2_mechanism",
+   "q": "1-Chloro-3-methylbutane is warmed with sodium iodide in acetone. What is the major organic product?",
+   "opts": [
+    "2-Iodo-2-methylbutane",
+    "2-Iodo-3-methylbutane",
+    "3-Methyl-1-butene",
+    "1-Iodo-3-methylbutane",
+    "1-Iodo-2-methylbutane"
+   ],
+   "correct": 3,
+   "solved": "D",
+   "why": "Iodide replaces chloride on the same carbon by SN2. The carbon that held chlorine is C1, so the product is 1-iodo-3-methylbutane.",
+   "mustKnow": "sne-mk1",
+   "level": 1,
+   "format": "predict-product",
+   "gaps": {
+    "A": "sne-mk1",
+    "B": "sne-mk1",
+    "C": {
+     "other": "iodide used as a base"
+    },
+    "E": {
+     "other": "moved the methyl branch"
+    }
+   },
+   "step": 1,
+   "fig": "scripts/bank/relearn-figs/OC_rl003.svg",
+   "figAlt": "The starting material, 1-chloro-3-methylbutane, and five skeletal structures labeled A to E.",
+   "needsDrawing": false
+  },
+  "OC_rl004": {
+   "topic": "mech-sne",
+   "difficulty": 1,
+   "canon": "oc_sub_elim",
+   "q": "A reaction energy diagram shows two peaks with a valley between them. Which mechanisms fit this diagram?",
+   "opts": [
+    "SN2 only",
+    "SN1 and E1",
+    "SN1 only",
+    "SN2 and E2",
+    "All four: SN1, SN2, E1 and E2"
+   ],
+   "correct": 1,
+   "solved": "B",
+   "why": "A valley between two peaks is an intermediate. SN1 and E1 both pass through a carbocation; SN2 and E2 are one step with one peak.",
+   "mustKnow": "sne-mk2",
+   "level": 1,
+   "format": "energy-diagram",
+   "gaps": {
+    "A": "sne-mk5",
+    "C": "sne-mk2",
+    "D": "sne-mk5",
+    "E": "sne-mk2"
+   },
+   "step": 3,
+   "fig": "scripts/bank/relearn-figs/OC_rl004.svg",
+   "figAlt": "An energy diagram: energy against reaction progress, with two peaks and a valley between them.",
+   "needsDrawing": false
+  },
+  "OC_rl005": {
+   "topic": "mech-sne",
+   "difficulty": 2,
+   "canon": "oc_sn2_mechanism",
+   "q": "Rank these alkyl bromides by SN2 rate with sodium iodide in acetone, fastest first: 1-bromobutane, 2-bromobutane, 2-bromo-2-methylpropane.",
+   "opts": [
+    "2-Bromo-2-methylpropane > 2-bromobutane > 1-bromobutane",
+    "2-Bromobutane > 1-bromobutane > 2-bromo-2-methylpropane",
+    "1-Bromobutane > 2-bromo-2-methylpropane > 2-bromobutane",
+    "All three react at about the same rate",
+    "1-Bromobutane > 2-bromobutane > 2-bromo-2-methylpropane"
+   ],
+   "correct": 4,
+   "solved": "E",
+   "why": "SN2 needs room at the back of the carbon that holds Br. Primary is the most open, secondary is slower, and tertiary is blocked.",
+   "mustKnow": "sne-mk3",
+   "level": 2,
+   "format": "rank",
+   "gaps": {
+    "A": "sne-mk3",
+    "B": {
+     "other": "secondary placed first"
+    },
+    "C": "sne-mk3",
+    "D": "sne-mk1"
+   },
+   "step": 4,
+   "fig": "scripts/bank/relearn-figs/OC_rl005.svg",
+   "figAlt": "Skeletal structures of 1-bromobutane, 2-bromobutane and 2-bromo-2-methylpropane.",
+   "needsDrawing": false
+  },
+  "OC_rl006": {
+   "topic": "mech-sne",
+   "difficulty": 2,
+   "canon": "oc_e2_mechanism",
+   "q": "Which reagent converts 2-bromo-2-methylbutane mainly into 2-methyl-1-butene, the less substituted alkene?",
+   "opts": [
+    "NaOCH2CH3 in ethanol",
+    "CH3CH2OH with heat and no added base",
+    "NaI in acetone",
+    "KOC(CH3)3 in tert-butanol",
+    "NaOH in ethanol"
+   ],
+   "correct": 3,
+   "solved": "D",
+   "why": "A bulky base cannot reach the inside hydrogen, so it takes one from an outside CH3. Potassium tert-butoxide gives the less substituted (Hofmann) alkene.",
+   "mustKnow": "sne-mk6",
+   "level": 2,
+   "format": "pick-reagent",
+   "gaps": {
+    "A": "sne-mk6",
+    "B": {
+     "other": "weak base, E1 gives Zaitsev"
+    },
+    "C": {
+     "other": "picked a nucleophile"
+    },
+    "E": "sne-mk6"
+   },
+   "step": 2,
+   "fig": "scripts/bank/relearn-figs/OC_rl006.svg",
+   "figAlt": "Skeletal structures of the starting material, 2-bromo-2-methylbutane, and the target alkene, 2-methyl-1-butene.",
+   "needsDrawing": false
+  },
+  "OC_rl007": {
+   "topic": "mech-sne",
+   "difficulty": 1,
+   "canon": "oc_e2_mechanism",
+   "q": "Which arrangement of the beta hydrogen and the leaving group does an E2 reaction require?",
+   "opts": [
+    "Anti to each other, 180 degrees apart",
+    "Eclipsed, 0 degrees apart",
+    "Gauche, 60 degrees apart",
+    "At a right angle, 90 degrees apart",
+    "Any arrangement, as long as the base is strong"
+   ],
+   "correct": 0,
+   "solved": "A",
+   "why": "E2 is one step: the electrons of the C-H bond push in from the side opposite the leaving group. That needs the H and the leaving group anti, 180 degrees apart.",
+   "mustKnow": "sne-mk7",
+   "level": 1,
+   "format": "words",
+   "gaps": {
+    "B": "sne-mk7",
+    "C": "sne-mk7",
+    "D": "sne-mk7",
+    "E": "sne-mk7"
+   },
+   "step": 4,
+   "needsDrawing": true,
+   "drawingNote": "A Newman projection for each of choices A to D."
+  },
+  "OC_rl008": {
+   "topic": "mech-sne",
+   "difficulty": 2,
+   "canon": "oc_e2_mechanism",
+   "q": "Bromocyclohexane reacts with sodium ethoxide by E2. In the chair that reacts, where are the bromine and the hydrogen that is removed?",
+   "opts": [
+    "Br equatorial; H axial on the next carbon",
+    "Br equatorial; H equatorial on the next carbon",
+    "Br axial; H axial on the next carbon",
+    "Br axial; H equatorial on the next carbon",
+    "Br axial; H on the same carbon as Br"
+   ],
+   "correct": 2,
+   "solved": "C",
+   "why": "Only two axial groups on neighboring carbons are anti, 180 degrees apart. So the ring flips until Br is axial, and the base removes an axial H next door.",
+   "mustKnow": "sne-mk7",
+   "level": 2,
+   "format": "mechanism-step",
+   "gaps": {
+    "A": "sne-mk7",
+    "B": "sne-mk7",
+    "D": "sne-mk7",
+    "E": {
+     "other": "took the alpha hydrogen"
+    }
+   },
+   "step": 2,
+   "needsDrawing": true,
+   "drawingNote": "A chair for each choice, with the Br and the H that is removed drawn axial or equatorial."
+  },
+  "OC_rl009": {
+   "topic": "mech-sne",
+   "difficulty": 3,
+   "canon": "oc_e2_mechanism",
+   "q": "trans-1-Bromo-2-methylcyclohexane is heated with sodium ethoxide in ethanol. What is the major product?",
+   "opts": [
+    "1-Methylcyclohexene",
+    "3-Methylcyclohexene",
+    "Methylenecyclohexane",
+    "4-Methylcyclohexene",
+    "cis-1-Ethoxy-2-methylcyclohexane"
+   ],
+   "correct": 1,
+   "solved": "B",
+   "why": "E2 needs an axial Br and an axial H on the next carbon. In the trans isomer the chair with Br axial has the methyl axial on C2, so C2 has no axial H and the H comes from C6: 3-methylcyclohexene.",
+   "mustKnow": "sne-mk7",
+   "level": 3,
+   "format": "predict-product",
+   "gaps": {
+    "A": "sne-mk7",
+    "C": "sne-mk1",
+    "D": {
+     "other": "moved the double bond"
+    },
+    "E": {
+     "other": "substitution with a strong base"
+    }
+   },
+   "step": 1,
+   "fig": "scripts/bank/relearn-figs/OC_rl009.svg",
+   "figAlt": "The starting material, trans-1-bromo-2-methylcyclohexane with Br on a dash and CH3 on a wedge, and five skeletal structures labeled A to E.",
+   "needsDrawing": false
   }
  },
  "quarantine": {
