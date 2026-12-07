@@ -181,6 +181,15 @@
           var seeRow = el('div', 'aui-q__seerow'); seeRow.appendChild(see); fb.appendChild(seeRow);
         }
       }
+      // After a miss: one link to the lesson for the topic, beside See it. A section that has topic
+      // pages sets AceLearn (shared/oc-topics.js); it opens in a new tab so the set keeps its place.
+      var lesson = !ok && opts.learn !== false && window.AceLearn && window.AceLearn.link ? window.AceLearn.link(item) : null;
+      if (lesson && lesson.href) {
+        var learn = el('a', 'aui-btn aui-btn--quiet aui-btn--sm aui-q__learn', lesson.label || 'Learn it'); learn.href = lesson.href; learn.target = '_blank'; learn.rel = 'noopener'; learn.setAttribute('data-learn', lesson.topic || '');
+        learn.addEventListener('click', function () { if (window.AceRecord) window.AceRecord.event('learn-after-miss', { id: item.id, topic: lesson.topic || '' }); });
+        var learnRow = fb.querySelector('.aui-q__seerow') || fb.appendChild(el('div', 'aui-q__seerow'));
+        learnRow.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:0 8px'; learn.style.marginTop = '8px'; learnRow.appendChild(learn);
+      }
       var row = el('div', 'aui-q__actions');
       var next = el('button', 'aui-btn', opts.nextLabel || 'Next question'); next.type = 'button'; next.setAttribute('data-act', 'next');
       next.addEventListener('click', function () { if (opts.onNext) opts.onNext(); });

@@ -7,6 +7,9 @@
                    home: '/gc/', setSize: 10, topicSize: 8, src: 'gc-hub',
                    lede: function (count, topics) { return '...'; } });
 
+   Optional: topicHref(topicId) -> the address of that topic's own page, or null. When it answers,
+   the topic name in the list is a link to it (OChem: /oc/topic/?t=<id>, from shared/oc-topics.js).
+
    bank may be one address or a list of them (QR reads three banks).
    Expected ids: hub, run, stage, run-title, lede, topics, btn-miss, btn-due,
    s-answers, s-right, s-due, s-miss. Optional: mastery (the XP, streak and ring strip; made
@@ -45,7 +48,10 @@
       order.forEach(function (t) {
         var m = mine[t] || { items: 0, missed: 0 }, li = el('li'), box = el('div', 'aui-topic'), canCheck = checkable.indexOf(t) >= 0;
         var left = el('div');
-        left.appendChild(el('div', 'aui-topic__name', byTopic[t].name));
+        var nameBox = el('div', 'aui-topic__name'), page = o.topicHref ? o.topicHref(t) : null;
+        if (page) { var nameLink = el('a', 'aui-topic__link', byTopic[t].name); nameLink.href = page; nameLink.setAttribute('data-topic-page', t); nameLink.setAttribute('aria-label', 'Learn ' + byTopic[t].name + ': the topic page'); nameBox.appendChild(nameLink); }
+        else nameBox.textContent = byTopic[t].name;
+        left.appendChild(nameBox);
         left.appendChild(el('div', 'aui-small', m.items + ' of ' + byTopic[t].total + ' seen' + (m.missed ? ', ' + m.missed + (m.missed === 1 ? ' miss open' : ' misses open') : '')));
         var go = el('a', 'aui-btn aui-btn--quiet aui-btn--sm', 'Practice'); go.href = '?topic=' + encodeURIComponent(t); go.setAttribute('data-topic', t); go.setAttribute('aria-label', 'Practice ' + byTopic[t].name);
         var meter = el('div', 'aui-meter'), fill = el('span'); fill.style.width = Math.round(100 * m.items / byTopic[t].total) + '%'; meter.appendChild(fill);
