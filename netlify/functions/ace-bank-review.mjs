@@ -5,11 +5,14 @@
 //   GET  ?id=bio:bio-mtr-014          one item in full (stem, choices, key, the explanation for
 //                                     every choice, skill tag, difficulty; RC adds the passage)
 //   POST { id, decision, note }       decision: approve | fix | reject. A Fix needs a note.
+//   GET or POST ?walk=ochem | gchem   the walk-through sign-off sitting (page: /coach/bank-review/walk/),
+//                                     same reviewer check, see netlify/lib/ace-walk-review.mjs
 //
 // Thomas only (see netlify/lib/ace-bank-store.mjs for the access rules). Decisions are saved in
 // Netlify Blobs (store ace-bank-review). Only approved items enter the student pool; nothing
 // changes for students until he approves.
 import { json } from '../lib/ace-token.mjs';
+import { handleWalk } from '../lib/ace-walk-review.mjs';
 import { BANKS, DECISIONS, blobStore, caller, formStatus, itemById, loadBank, loadJson, loadPassages, readDecisions, reviewConfigured, statusOf, writeDecision } from '../lib/ace-bank-store.mjs';
 
 const SECTION_BANK = { bio: 'bio', gc: 'gchem', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc' };
@@ -21,8 +24,9 @@ export async function handleReview(req, { env = process.env, store, now = Date.n
   const who = await caller(req, env, { write });
   if (!who.reviewer) return json(who.session ? 403 : 401, { ok: false, error: who.session ? 'reviewer_only' : 'sign_in_required' });
   store = store || await blobStore(env);
-  const decisions = await readDecisions(store);
   const url = new URL(req.url);
+  if (url.searchParams.has('walk')) return handleWalk(req, { url, who, store, now, opts });
+  const decisions = await readDecisions(store);
 
   if (req.method === 'GET') {
     const id = url.searchParams.get('id');

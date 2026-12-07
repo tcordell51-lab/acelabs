@@ -8,7 +8,13 @@
 //   { id, section, topic, topicName, stem, choices[5], answer (0-4), why,
 //     (data/qr-topics.json alone may carry four choices: the arcade's QR items, served as written)
 //     traps?: [5] (reason each wrong choice is wrong; null at the answer),
-//     trick?: one line }
+//     trick?: one line,
+//     steps?, check?: { q, a }, walk?: 'standard' (see the walk-through gate below) }
+// Walk-through gate (Thomas's sign-off rule, docs/ace-system-decisions.md): an OChem or Gen Chem
+// item carries its walk-through from the sidecar (scripts/bank/out/<section>-explanations-standard.json)
+// only when that record is review "approved" by a recorded sitting, for the text it has now.
+// Pending and held records add nothing. A draft trick is never served. --check also fails when
+// a served bank carries a walk-through whose record is not approved, or misses an approved one.
 // Nothing is written here that the source bank does not contain: no trap or
 // trick is invented. Items without exactly five choices or without an
 // explanation are left out and counted.
@@ -117,11 +123,13 @@ const OC_NAMES = { 'mech-sne': 'Substitution and elimination', 'stereo-rs': 'Ste
   'arom-eas': 'Aromaticity and EAS', 'alc-eth': 'Alcohols and ethers', carbonyl: 'Carbonyl chemistry', acids: 'Carboxylic acids and derivatives', amines: 'Amines',
   'spec-ir-nmr': 'IR and NMR', synth: 'Synthesis', lab: 'Lab techniques', 'mech-arrows': 'Arrow pushing', 'ab-ochem': 'Acids and bases in OChem' };
 const DAT = JSON.parse(read('scripts/dat-mock-bank.json'));
+// Near-duplicate groups (scripts/bank/ochem-dedupe.json, Thomas 2026-11-23): hidden ids stay out of data/ochem.json.
+const OC_HIDDEN = new Set(JSON.parse(read('scripts/bank/ochem-dedupe.json')).groups.flatMap((g) => g.hide));
 function ochem() {
   const out = [], skipped = [];
   for (const q of DAT.ochem || []) {
     // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
-    if (q._quarantine || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
+    if (q._quarantine || OC_HIDDEN.has(q.id) || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
     out.push({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
       stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
   }
@@ -199,19 +207,32 @@ let stale = 0;
 // Out of DAT scope or defective (scripts/bank/scope-exclusions.json): left out of every served bank.
 const { exclusionSet, isExcluded } = await import('../netlify/lib/ace-exclusions.mjs');
 const EXCLUDED = exclusionSet(JSON.parse(read('scripts/bank/scope-exclusions.json')));
+const { WALK_SECTIONS, serveWalks, checkServed } = await import('../netlify/lib/ace-walk-review.mjs');
+const WALK_BANK = { ochem: 'ochem', gchem: 'gchem' };   // bank name -> walk-through section
+const SITTINGS = (() => { const d = path.join(ROOT, 'scripts/bank/walk-reviews'); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'))) : []; })();
 const BANKS = [gchem(), qrClimb(), bio(), ochem(), qrDat()];
 BANKS.push(qrTopics(new Set(BANKS.flatMap((b) => b.items.map((it) => it.id)))));
 for (const bank of BANKS) {
   bank.items = bank.items.filter((it) => { if (!isExcluded(it.id, EXCLUDED) && !(EXCLUDED_TOPICS[it.section] || []).includes(it.topic)) return true; bank.skipped.push(it.id); return false; });
   bank.items.forEach(withSkill);
-  validate(bank);
   const file = path.join(ROOT, 'data', bank.name + '.json');
+  let walkNote = '';
+  if (WALK_BANK[bank.name]) {
+    const sec = WALK_BANK[bank.name], records = JSON.parse(read(WALK_SECTIONS[sec].sidecar)).records;
+    const w = serveWalks(bank.items, records);
+    bank.items = w.items;
+    walkNote = `, ${w.served.length} approved walk-through(s) served`;
+    // the gate reads the file students get (when it exists), and what this run would write
+    const onDisk = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).items : [];
+    for (const p of new Set([...checkServed(sec, onDisk, records, SITTINGS).map((x) => 'data/' + bank.name + '.json ' + x), ...checkServed(sec, bank.items, records, SITTINGS).map((x) => bank.name + ' ' + x)])) problems.push(p);
+  }
+  validate(bank);
   const body = JSON.stringify({ format: 1, section: bank.items[0].section, source: bank.source, count: bank.items.length, items: bank.items });
   if (check) { if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body) { stale++; console.error('stale: data/' + bank.name + '.json (run node scripts/build-ace-banks.mjs)'); } }
   else { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, body); }
   const topics = new Set(bank.items.map((i) => i.topic)).size, skills = new Set(bank.items.map((i) => i.skill)).size;
   const named = bank.items.filter((i) => i.canon).length;
-  console.log(`${bank.name}: ${bank.items.length} items, ${topics} topics, ${skills} skills (${named} on a canonical subtopic), ${bank.skipped.length} left out`);
+  console.log(`${bank.name}: ${bank.items.length} items, ${topics} topics, ${skills} skills (${named} on a canonical subtopic), ${bank.skipped.length} left out${walkNote}`);
 }
 // Canonical tag coverage for every served item and the private banks, and the low-confidence list.
 {

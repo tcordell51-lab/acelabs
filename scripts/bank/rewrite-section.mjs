@@ -96,12 +96,17 @@ if (cmd === 'dump') {
 if (cmd !== 'merge') { console.error('dump, merge or ids'); process.exit(2); }
 
 const byId = Object.fromEntries(set.items.map((it) => [it.id, it]));
-const done = {}, refused = [];
+const done = {}, refused = [], hiddenDup = [];
+// near-duplicate groups hidden from the bank (scripts/bank/<section>-dedupe.json): their old walk-throughs are skipped, not refused
+const dedupeFile = path.join(ROOT, `scripts/bank/${SECTION}-dedupe.json`);
+const HIDDEN = new Set(fs.existsSync(dedupeFile) ? JSON.parse(fs.readFileSync(dedupeFile, 'utf8')).groups.flatMap((g) => g.hide.map((x) => (SECTION === 'ochem' ? 'oc:' : '') + x)) : []);
 if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) => /^batch-\d+\.jsonl$/.test(x)).sort()) {
   fs.readFileSync(path.join(set.dir, f), 'utf8').split('\n').forEach((line, ln) => {
     if (!line.trim()) return;
     let r; try { r = JSON.parse(line); } catch (e) { refused.push(`${f}:${ln + 1} bad JSON`); return; }
-    const it = byId[r.id]; if (!it) { refused.push(`${r.id}: not in the bank`); return; }
+    const it = byId[r.id];
+    if (!it && HIDDEN.has(r.id)) { hiddenDup.push(r.id); return; }   // a near duplicate hidden from the bank: kept on file, not served
+    if (!it) { refused.push(`${r.id}: not in the bank`); return; }
     const why = [];
     if (r.key !== it.key) why.push(`key ${r.key} is not the bank key ${it.key}`);
     let trick, code = null;
@@ -141,11 +146,17 @@ function clipFor(id) {
 }
 const EXCL = (JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/bank/scope-exclusions.json'), 'utf8'))[SECTION]) || {};
 for (const [id, why] of Object.entries(EXCL)) if (done[id]) Object.assign(done[id], { status: 'excluded', flag: why });
-const records = set.items.map((it) => Object.assign(done[it.id] || { id: it.id, key: it.key, subtopic: it.sub, status: 'not-yet-rewritten', method: null, review: 'pending', explain: null }, { clip: clipFor(it.id) }));
+// A sign-off already recorded on the sidecar (scripts/bank/apply-walk-review.mjs) is carried over.
+// It is tied to the text by reviewHash, so a walk-through edited here stops counting as approved
+// until it is reviewed again (scripts/build-ace-banks.mjs --check names it).
+const REVIEW_KEYS = ['review', 'reviewedBy', 'reviewedVia', 'reviewedAt', 'reviewSitting', 'reviewHash', 'reviewNote'];
+const prior = fs.existsSync(set.sidecar) ? Object.fromEntries((JSON.parse(fs.readFileSync(set.sidecar, 'utf8')).records || []).filter((r) => r.review && r.review !== 'pending').map((r) => [r.id, r])) : {};
+const keepReview = (rec) => { const p = prior[rec.id]; if (p && rec.status === 'rewritten') for (const k of REVIEW_KEYS) if (k in p) rec[k] = p[k]; return rec; };
+const records = set.items.map((it) => keepReview(Object.assign(done[it.id] || { id: it.id, key: it.key, subtopic: it.sub, status: 'not-yet-rewritten', method: null, review: 'pending', explain: null }, { clip: clipFor(it.id) })));
 const count = (f) => records.filter(f).length;
 const summary = { bank: set.name, made: TODAY, items: records.length, rewritten: count((r) => r.status === 'rewritten'), excluded: count((r) => r.status === 'excluded'), notYet: count((r) => r.status === 'not-yet-rewritten'),
   trick: { approved: count((r) => r.trickKind === 'approved'), draft: count((r) => r.trickKind === 'draft') },
-  calc: count((r) => r.calc), flagged: count((r) => r.flag), clips: count((r) => r.clip && r.clip.id), refused: refused.length };
+  calc: count((r) => r.calc), flagged: count((r) => r.flag), clips: count((r) => r.clip && r.clip.id), hiddenDuplicatesSkipped: hiddenDup.length, refused: refused.length };
 fs.writeFileSync(set.sidecar, JSON.stringify({ format: 2, note: 'Explanation-standard rewrites in new wording (docs/EXPLANATION-STANDARD.md). Sidecar only: the bank is unchanged. Every record is review pending. status excluded (DAT scope rule): the item stays in the bank but must not be served to students; the reason is in flag.', summary, records }, null, 1) + '\n');
 console.log(JSON.stringify(summary));
 refused.forEach((x) => console.log('REFUSED ' + x));
