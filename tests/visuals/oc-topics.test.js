@@ -59,7 +59,14 @@ test('status is draft or approved, and the tiers hold their sizes', () => {
     assert.ok(t.mustKnow.length >= 4 && t.mustKnow.length <= 7, t.key + ' mustKnow ' + t.mustKnow.length);
     assert.ok(t.likeToKnow.length >= 2 && t.likeToKnow.length <= 5, t.key + ' likeToKnow ' + t.likeToKnow.length);
     assert.ok(t.traps.length >= 3 && t.traps.length <= 5, t.key + ' traps ' + t.traps.length);
-    for (const x of t.mustKnow.concat(t.likeToKnow)) if (typeof x !== 'string') { assert.deepStrictEqual(Object.keys(x).sort(), ['src', 't']); assert.strictEqual(x.src, 'class'); }
+    // an item is a string, a class line { t, src: 'class' }, or a must-know with a stable id
+    // { id, t, src?, prereq? } (the relearn path tags questions with the id, shared/oc-relearn.js)
+    for (const x of t.mustKnow.concat(t.likeToKnow)) if (typeof x !== 'string') {
+      assert.ok(x.t && Object.keys(x).every((k) => ['id', 'prereq', 'src', 't'].includes(k)), t.key + ' item keys ' + Object.keys(x));
+      if ('src' in x) assert.strictEqual(x.src, 'class'); else assert.ok(/^[a-z]+-mk\d$/.test(x.id), t.key + ': an item without a class tag is an object only to carry an id');
+      if ('prereq' in x) assert.ok(x.id && t.mustKnow.some((y) => y.id === x.prereq), t.key + ' prereq');
+    }
+    for (const x of t.likeToKnow) assert.ok(typeof x === 'string' || !x.id, t.key + ': only must-knows carry ids');
   }
 });
 

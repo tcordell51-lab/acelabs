@@ -17,7 +17,8 @@
 
    Shape of a topic:
      key, name, status, summary        one plain sentence on what the DAT asks
-     mustKnow[4..7], likeToKnow[2..5]  a string, or { t, src: 'class' }
+     mustKnow[4..7], likeToKnow[2..5]  a string, or { t, src: 'class' }. A must-know may also carry
+                                       id (stable, for the relearn path) and prereq (another id)
      traps[3..5]                       { name, looks, why }: the tempting choice and why it fails
      lessons[]                         Chalk Talk ids (boards in the crash-course list at /oc/chalk/)
      boards[]                          other whiteboards worth opening for this topic
@@ -27,12 +28,19 @@
                                        the tutor's 15 minutes, built only from what is on the page
 
    AceOcTopics.get(key), .list(), .text(s) (markup removed), .href(key), .validate()
+   AceOcTopics.mustKnow(key): [{ id, t, src, prereq, n }] for the must-knows that carry an id
    AceLearn.link(item): the "Learn it" link the question component shows after a miss.
    Loads in the browser and in node (tests/oc-topics/). */
 (function (root) {
   'use strict';
 
   function c(t) { return { t: t, src: 'class' }; }
+  /* a must-know with a stable id (the relearn path tags questions with it, shared/oc-relearn.js).
+     prereq: the id of the one must-know this one stands on, when it truly does. */
+  function mk(id, x, prereq) {
+    var o = typeof x === 'string' ? { t: x } : { t: x.t, src: x.src };
+    o.id = id; if (prereq) o.prereq = prereq; return o;
+  }
   var WHEEL = '/tools/ochem/?game=wheel&wheel=';
 
   var TOPICS = [
@@ -40,13 +48,13 @@
       key: 'mech-sne', name: 'Substitution and elimination', status: 'draft',
       summary: 'The DAT hands you a carbon and a reagent and asks which of the four paths runs, and what comes out.',
       mustKnow: [
-        c('Ring the carbon holding the leaving group before you read the reagent.'),
-        c('The carbocation is the key. S_{N}1 and E1 form one. S_{N}2 never does.'),
-        c('Tertiary kills S_{N}2. Primary never makes a carbocation: no S_{N}1, no E1.'),
-        'S_{N}2 attacks from the back and flips the center. A flat carbocation comes out racemic.',
-        c('The number is the rate: S_{N}1 rate = k[RX]. S_{N}2 rate = k[RX][Nu].'),
-        c('Thibeaux (t-BuOK): big, grabs the outside H, Hofmann. Naomi (NaOMe, NaOEt): small, inside H, Zaitsev.'),
-        'E2 needs the H and the leaving group anti, 180 degrees apart. In a ring: both axial.'
+        mk('sne-mk1', c('Ring the carbon holding the leaving group before you read the reagent.')),
+        mk('sne-mk2', c('The carbocation is the key. S_{N}1 and E1 form one. S_{N}2 never does.')),
+        mk('sne-mk3', c('Tertiary kills S_{N}2. Primary never makes a carbocation: no S_{N}1, no E1.'), 'sne-mk1'),
+        mk('sne-mk4', 'S_{N}2 attacks from the back and flips the center. A flat carbocation comes out racemic.', 'sne-mk2'),
+        mk('sne-mk5', c('The number is the rate: S_{N}1 rate = k[RX]. S_{N}2 rate = k[RX][Nu].'), 'sne-mk2'),
+        mk('sne-mk6', c('Thibeaux (t-BuOK): big, grabs the outside H, Hofmann. Naomi (NaOMe, NaOEt): small, inside H, Zaitsev.')),
+        mk('sne-mk7', 'E2 needs the H and the leaving group anti, 180 degrees apart. In a ring: both axial.')
       ],
       likeToKnow: [
         c('Solvent: polar protic (water, alcohol) goes with S_{N}1. Polar aprotic (DMSO, acetone) goes with S_{N}2.'),
@@ -495,6 +503,8 @@
       if (!t.name || !t.summary) p.push(k + ': name and summary are required');
       len(t.mustKnow, 4, 7, 'mustKnow', k); len(t.likeToKnow, 2, 5, 'likeToKnow', k); len(t.traps, 3, 5, 'traps', k);
       (t.traps || []).forEach(function (x) { if (!x || !x.name || !x.looks || !x.why) p.push(k + ': a trap needs name, looks and why'); });
+      var ids = {}; (t.mustKnow || []).forEach(function (x) { if (x && x.id) { if (ids[x.id]) p.push(k + ': duplicate must-know id ' + x.id); ids[x.id] = x; } });
+      Object.keys(ids).forEach(function (id) { var hop = 0, at = ids[id]; while (at && at.prereq && hop < 9) { if (!ids[at.prereq]) { p.push(k + ': ' + at.id + ' names a prereq that is not on the page'); break; } at = ids[at.prereq]; hop++; } if (hop >= 9) p.push(k + ': prereq loop at ' + id); });
       var te = t.teach || {};
       if (!te.open || (t.lessons || []).concat(t.boards || []).indexOf(te.open) < 0) p.push(k + ': teach.open must be a board on the page');
       if (!Array.isArray(te.mix) || te.mix.length !== 2 || te.mix[0] === te.mix[1] || !te.mix.every(function (i) { return t.mustKnow && t.mustKnow[i]; })) p.push(k + ': teach.mix must name two different mustKnow items');
@@ -503,7 +513,14 @@
     return p;
   }
 
-  var api = { version: 1, STATUSES: STATUSES, get: get, list: list, href: href, line: line, text: text, validate: validate };
+  /* the must-knows of a topic that carry an id, in page order: [{ id, t, src, prereq, n }] (n: the card number) */
+  function mustKnow(key) {
+    var t = get(key), out = [];
+    ((t && t.mustKnow) || []).forEach(function (x, i) { if (x && typeof x === 'object' && x.id) out.push({ id: x.id, t: x.t, src: x.src || '', prereq: x.prereq || '', n: i + 1 }); });
+    return out;
+  }
+
+  var api = { version: 2, STATUSES: STATUSES, get: get, list: list, href: href, line: line, text: text, validate: validate, mustKnow: mustKnow };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) {
