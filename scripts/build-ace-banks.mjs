@@ -23,6 +23,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { DEPTH_FILE, DEPTH_BANK, DEPTH_SIDECAR, depthHash, depthApproved, withFix } from './bank/depth.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // One canonical skill tag, the same in the browser (shared/ace-skills.js): repair matches skill
@@ -125,15 +126,24 @@ const OC_NAMES = { 'mech-sne': 'Substitution and elimination', 'stereo-rs': 'Ste
 const DAT = JSON.parse(read('scripts/dat-mock-bank.json'));
 // Near-duplicate groups (scripts/bank/ochem-dedupe.json, Thomas 2026-11-23): hidden ids stay out of data/ochem.json.
 const OC_HIDDEN = new Set(JSON.parse(read('scripts/bank/ochem-dedupe.json')).groups.flatMap((g) => g.hide));
+// The depth batch (scripts/bank/ochem-depth.json): hidden items queued for Thomas's question review.
+// A listed id stays out of data/ochem.json, whatever the dedupe file says, until the manifest holds
+// his approval of the exact text the source has now. depth: the candidates as he reviews them
+// (a proposed fix applied), written to scripts/bank/out/ochem-depth.json for the coach review page.
+const DEPTH = JSON.parse(read(DEPTH_FILE));
+const ocItem = (q) => ({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
+  stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
 function ochem() {
-  const out = [], skipped = [];
+  const out = [], skipped = [], depth = [];
   for (const q of DAT.ochem || []) {
+    const valid = Array.isArray(q.opts) && q.opts.length === 5 && q.why && OC_NAMES[q.topic];
+    const d = DEPTH.items[q.id];
+    if (d && valid && !q._quarantine) depth.push(ocItem(withFix(q, d.fix)));
     // _quarantine: set by the OChem accuracy audit (scripts/bank/ochem-fixes.json); the item is never served
-    if (q._quarantine || OC_HIDDEN.has(q.id) || !Array.isArray(q.opts) || q.opts.length !== 5 || !q.why || !OC_NAMES[q.topic]) { skipped.push(q.id); continue; }
-    out.push({ id: 'oc:' + q.id, section: 'ochem', topic: q.topic, topicName: OC_NAMES[q.topic], difficulty: q.difficulty || 1,
-      stem: clean(q.q), choices: q.opts.map(clean), answer: q.correct, why: clean(q.why) });
+    if (q._quarantine || OC_HIDDEN.has(q.id) || !valid || (d && !depthApproved(DEPTH, q.id, ocItem(q)))) { skipped.push(q.id); continue; }
+    out.push(ocItem(q));
   }
-  return { name: 'ochem', source: 'scripts/dat-mock-bank.json (OChem, five choices with a worked reason)', items: out, skipped };
+  return { name: 'ochem', source: 'scripts/dat-mock-bank.json (OChem, five choices with a worked reason)', items: out, skipped, depth };
 }
 // QR from the diagnostic pool (five choices with a worked reason), so a diagnostic QR miss has
 // twins by skill. QR skills are named without the topic (a percent question is a percent
@@ -207,7 +217,7 @@ let stale = 0;
 // Out of DAT scope or defective (scripts/bank/scope-exclusions.json): left out of every served bank.
 const { exclusionSet, isExcluded } = await import('../netlify/lib/ace-exclusions.mjs');
 const EXCLUDED = exclusionSet(JSON.parse(read('scripts/bank/scope-exclusions.json')));
-const { WALK_SECTIONS, serveWalks, checkServed } = await import('../netlify/lib/ace-walk-review.mjs');
+const { WALK_SECTIONS, serveWalks, checkServed, plainText } = await import('../netlify/lib/ace-walk-review.mjs');
 const WALK_BANK = { ochem: 'ochem', gchem: 'gchem' };   // bank name -> walk-through section
 const SITTINGS = (() => { const d = path.join(ROOT, 'scripts/bank/walk-reviews'); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'))) : []; })();
 const BANKS = [gchem(), qrClimb(), bio(), ochem(), qrDat()];
@@ -248,5 +258,26 @@ for (const bank of BANKS) {
   const file = path.join(ROOT, 'data', 'topics.json'), body = JSON.stringify(topicsMap());
   if (check) { if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body) { stale++; console.error('stale: data/topics.json'); } }
   else fs.writeFileSync(file, body);
+}
+// The depth batch as Thomas reviews it (coach review page, OChem depth tab). Not a served bank:
+// no student page reads it. traps: the pending walk-through's trap lines, shown beside each
+// wrong choice on his card (display only, outside the hash).
+{
+  const depth = { name: 'ochem-depth', items: BANKS.find((b) => b.name === 'ochem').depth.map(withSkill), skipped: [] };
+  validate(depth);
+  const listed = Object.keys(DEPTH.items), got = new Set(depth.items.map((it) => it.id.slice(3)));
+  for (const id of listed) if (!got.has(id)) problems.push('ochem-depth ' + id + ': listed in ' + DEPTH_FILE + ' but not a five-choice source item');
+  for (const id of Object.keys(DEPTH.approved || {})) if (!DEPTH.items[id]) problems.push('ochem-depth ' + id + ': approved but not a listed candidate');
+  const side = fs.existsSync(path.join(ROOT, DEPTH_SIDECAR)) ? Object.fromEntries(JSON.parse(read(DEPTH_SIDECAR)).records.map((r) => [r.id, r])) : {};
+  const L5 = ['A', 'B', 'C', 'D', 'E'];
+  const items = depth.items.map((it) => {
+    const m = DEPTH.items[it.id.slice(3)], ex = (side[it.id] || {}).explain, a = (DEPTH.approved || {})[it.id.slice(3)];
+    return { ...it, bankId: it.id.slice(3), bank: 'ace-bank-ochem-depth', skillName: it.skillName, canonName: it.skillName, outcome: m.outcome, fixed: !!m.fix,
+      traps: L5.map((x, i) => (i === it.answer || !ex || !ex.traps || !ex.traps[x] ? null : plainText(ex.traps[x]))), trick: '', hash: depthHash(it), approved: !!(a && a.h === depthHash(it)) };
+  });
+  const file = path.join(ROOT, DEPTH_BANK), body = JSON.stringify({ format: 1, bank: 'ace-bank-ochem-depth', batch: DEPTH.batch, status: 'AI-checked only; hidden from students until Thomas approves each item', count: items.length, items });
+  if (check) { if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body) { stale++; console.error('stale: ' + DEPTH_BANK + ' (run node scripts/build-ace-banks.mjs)'); } }
+  else fs.writeFileSync(file, body);
+  console.log(`ochem-depth: ${items.length} candidate(s) queued for review, ${items.filter((i) => i.approved).length} approved (served only when approved)`);
 }
 if (problems.length || stale) { for (const p of problems.slice(0, 30)) console.error('  ' + p); console.error(`build-ace-banks: ${problems.length} format problem(s), ${stale} stale file(s)`); process.exit(1); }

@@ -5,7 +5,7 @@
   'use strict';
   var FN = '/.netlify/functions/' + 'ace-bank-review';
   var L = 'ABCDE';
-  var SECS = { bio: 'Biology', gc: 'Gen Chem', ochem: 'OChem', qr: 'QR', rc: 'Reading' };
+  var SECS = { bio: 'Biology', gc: 'Gen Chem', ochem: 'OChem', 'ochem-depth': 'OChem depth', qr: 'QR', rc: 'Reading' };
   var STATUS = { open: 'Not reviewed', approve: 'Approved', fix: 'Fix requested', reject: 'Rejected', changed: 'Changed since approval' };
   var $ = function (id) { return document.getElementById(id); };
   var state = { sec: 'bio', list: [], pos: 0, item: null, cache: {}, busy: false };
@@ -41,6 +41,7 @@
       if (!j.ok) return gate('The queue did not load (' + (j.error || j.http) + '). Refresh to try again.', false);
       $('gate').hidden = true; $('board').hidden = false;
       state.list = j.items; state.counts = j.counts; state.seedSize = j.seedSize; state.seedDone = j.seedDone;
+      state.depth = !!j.depth; $('depthNote').hidden = !state.depth; $('formsBox').hidden = state.depth;
       stats(); forms(j.forms);
       state.pos = firstOpen(0);
       show();
@@ -96,9 +97,9 @@
     var it = j.item, box = $('item'); box.textContent = '';
     var meta = el('div', 'br-meta');
     meta.appendChild(el('span', 'br-chip st-' + (j.status || 'open'), STATUS[j.status] || j.status));
-    meta.appendChild(el('span', 'br-chip', SECS[state.sec] + (row.part === 'seed' ? ' · seeded 50' : row.part === 'forms' ? ' · on a new form' : ' · bank')));
+    meta.appendChild(el('span', 'br-chip', SECS[state.sec] + (state.depth ? ', hidden from students until approved' : row.part === 'seed' ? ' · seeded 50' : row.part === 'forms' ? ' · on a new form' : ' · bank')));
     meta.appendChild(el('span', 'br-chip' + (it.conf === 'low' ? ' low' : ''), 'Skill: ' + (it.canonName || it.skillName || it.topic) + (it.conf === 'low' ? ' (low confidence: parent topic only)' : it.conf === 'table' ? ' (keyword table)' : ' (from the item’s own tag)')));
-    meta.appendChild(el('span', 'br-chip', 'Difficulty ' + it.difficulty + ' of 3'));
+    meta.appendChild(el('span', 'br-chip', 'Difficulty ' + it.difficulty + (state.depth ? ' of 4' : ' of 3')));
     meta.appendChild(el('span', 'br-chip', it.bankId + ' · ' + it.bank));
     if (it.figureMissing) meta.appendChild(el('span', 'br-chip low', 'The stem points to a drawing, but none is attached (kept off the new forms)'));
     box.appendChild(meta);
@@ -108,6 +109,7 @@
       j.passage.paragraphs.forEach(function (p, i) { var x = el('p'); x.appendChild(el('span', 'pn', String(i + 1))); x.appendChild(document.createTextNode(p)); d.appendChild(x); });
       box.appendChild(d);
     }
+    if (it.fixed) box.appendChild(el('p', 'br-msg', 'Reworded by the audit (before and after: docs/audits/ochem-depth-2026-12-07.md). The key did not move.'));
     box.appendChild(el('p', 'br-stem', it.stem));
     if (it.img) { var im = el('img', 'br-img'); im.src = it.img; im.alt = it.imgAlt || ''; box.appendChild(im); }
     var ul = el('ol', 'br-choices');
@@ -143,6 +145,16 @@
     }, function () { state.busy = false; setActions(true); $('item').appendChild(el('p', 'br-err', 'Not saved: no connection.')); });
   }
 
+  // the depth batch: his decisions as a file, for scripts/bank/apply-depth-review.mjs
+  $('bExport').addEventListener('click', function () {
+    call('?section=' + state.sec + '&export=1').then(function (j) {
+      if (!j.ok) { $('item').appendChild(el('p', 'br-err', 'The file did not load (' + (j.error || j.http) + ').')); return; }
+      delete j.http; delete j.ok;
+      var a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1) + '\n'], { type: 'application/json' }));
+      a.download = 'depth-review-' + state.sec + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+  });
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-sec]'); if (b) load(b.getAttribute('data-sec')); });
   $('bApprove').addEventListener('click', function () { decide('approve'); });
   $('bReject').addEventListener('click', function () { decide('reject'); });
@@ -153,5 +165,7 @@
   $('bNext').addEventListener('click', function () { if (state.pos < visible().length - 1) { state.pos++; show(); } });
   $('onlyOpen').addEventListener('change', function () { state.pos = 0; show(); });
   $('keyForm').addEventListener('submit', function (e) { e.preventDefault(); try { sessionStorage.setItem('ace.bankReviewKey', $('keyIn').value.trim()); } catch (x) { /* private mode */ } load(state.sec); });
-  load('bio');
+  // /coach/bank-review/?section=ochem-depth opens that tab
+  var want = (/[?&]section=([a-z-]+)/.exec(location.search) || [])[1];
+  load(SECS[want] ? want : 'bio');
 })();

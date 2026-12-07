@@ -7,6 +7,11 @@
 //   node scripts/bank/rewrite-section.mjs merge --section qr --public
 //   node scripts/bank/rewrite-section.mjs merge --section qr --private DIR
 //   node scripts/bank/rewrite-section.mjs ids   --section qr --public            every id, in batch order
+//   node scripts/bank/rewrite-section.mjs merge --section ochem --depth          the OChem depth batch: hidden items
+//        queued for Thomas (scripts/bank/ochem-depth.json). Same batches folder, their own sidecar
+//        (scripts/bank/out/ochem-depth-explanations-standard.json), so their walk-throughs are
+//        linted and on file before anything is served. Once an item is approved and served, the
+//        normal merge picks its record up into the main sidecar, review pending.
 //
 // Sections: qr (data/qr-climb.json + data/qr-dat.json), ochem (data/ochem.json), bio (data/bio.json),
 // rc (tools/rc/data/passages). Private: DIR/ace-bank-<section>/items, sidecar and batches stay there.
@@ -38,6 +43,8 @@ const [cmd, ...args] = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const L = 'ABCDE', TODAY = process.env.REWRITE_DATE || '2026-11-20';
 const SECTION = opt('--section'), PRIVATE = opt('--private'), SIZE = Number(opt('--size') || 40);
+const DEPTH = args.includes('--depth');
+if (DEPTH && SECTION !== 'ochem') { console.error('--depth is for --section ochem'); process.exit(2); }
 const NAMES = { qr: 'Quantitative Reasoning', ochem: 'Organic Chemistry', bio: 'Biology', rc: 'Reading Comprehension' };
 if (!NAMES[SECTION]) { console.error('--section qr | ochem | bio | rc'); process.exit(2); }
 const APPROVED = {
@@ -63,6 +70,11 @@ function load() {
       dir: path.join(b, 'rewrite-v2'), sidecar: path.join(b, 'explanations-standard.json'), name: `ace-bank-${SECTION} (private)` };
   }
   let items = [];
+  if (DEPTH) {
+    for (const it of JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/bank/out/ochem-depth.json'), 'utf8')).items)
+      items.push({ id: it.id, sub: it.canon || it.skill || '', stem: it.stem, choices: it.choices, key: L[it.answer], why: it.why, fast: '', wrong: {}, trick: '', prov: 'Ace Labs source bank, depth batch, hidden until approved' });
+    return { items, dir: path.join(ROOT, 'scripts/bank/out/rewrite-ochem'), sidecar: path.join(ROOT, 'scripts/bank/out/ochem-depth-explanations-standard.json'), name: 'scripts/bank/out/ochem-depth.json (depth batch, not served)' };
+  }
   if (SECTION === 'rc') {
     const dir = path.join(ROOT, 'tools/rc/data/passages');
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
@@ -105,6 +117,7 @@ if (fs.existsSync(set.dir)) for (const f of fs.readdirSync(set.dir).filter((x) =
     if (!line.trim()) return;
     let r; try { r = JSON.parse(line); } catch (e) { refused.push(`${f}:${ln + 1} bad JSON`); return; }
     const it = byId[r.id];
+    if (!it && DEPTH) return;                                         // the depth merge takes only the depth batch's records
     if (!it && HIDDEN.has(r.id)) { hiddenDup.push(r.id); return; }   // a near duplicate hidden from the bank: kept on file, not served
     if (!it) { refused.push(`${r.id}: not in the bank`); return; }
     const why = [];

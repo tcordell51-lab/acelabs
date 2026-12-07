@@ -26,7 +26,14 @@ import { sessionFromRequest, signInEnabled } from './ace-token.mjs';
 import { exclusionSet, isExcluded } from './ace-exclusions.mjs';
 
 export const STORE = 'ace-bank-review';
-export const BANKS = { bio: 'bio', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc' };
+export const BANKS = { bio: 'bio', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
+// Review-only batches of PUBLIC source items that are hidden from students until Thomas approves
+// them (the OChem depth batch, scripts/bank/ochem-depth.json). Committed, carried in the bundle,
+// never in the student pool or on a form: only the review reads them. An approval here serves
+// nothing by itself; scripts/bank/apply-depth-review.mjs records it in the repo and the bank
+// build serves the item from the next release on.
+export const DEPTH_BANKS = { 'ochem-depth': 'scripts/bank/out/ochem-depth.json' };
+const DEPTH_OF = { ochem: 'ochem-depth' };
 export const SECTION_OF_FORM = { bio: 'bio', gc: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc' };
 export const DECISIONS = ['approve', 'fix', 'reject'];
 
@@ -43,7 +50,7 @@ const cache = {};
 export function loadBank(bank, { dir } = {}) {
   const key = (dir || '') + '|' + bank;
   if (cache[key]) return cache[key];
-  const f = dir ? path.join(dir, bank + '.json') : findFile(path.join('bank-private', bank + '.json'));
+  const f = dir ? path.join(dir, bank + '.json') : findFile(DEPTH_BANKS[bank] || path.join('bank-private', bank + '.json'));
   const items = f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).items || [] : [];
   return (cache[key] = items);
 }
@@ -63,7 +70,10 @@ export function excludedIds({ exclusions } = {}) {
   return excludedCache;
 }
 export function deliverable(id, opts) { return !isExcluded(id, excludedIds(opts)); }
-export function itemById(id, opts) { const b = bankOfId(id); if (!b) return null; return loadBank(b, opts).find((x) => x.id === id) || null; }
+export function itemById(id, opts) {
+  const b = bankOfId(id); if (!b) return null;
+  return loadBank(b, opts).find((x) => x.id === id) || (DEPTH_OF[b] ? loadBank(DEPTH_OF[b], opts).find((x) => x.id === id) : null) || null;
+}
 
 /* ---- decisions (Blobs) ---- */
 export async function blobStore(env = {}) {
