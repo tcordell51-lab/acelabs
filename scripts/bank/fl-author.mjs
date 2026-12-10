@@ -124,7 +124,7 @@ export function evalCalc(expr) {
 }
 /** "1.2 x 10^{-3}", "3/8", "45%", "-0.76", "1,250" -> a number (or null). */
 export function parseNum(s) {
-  let t = String(s).replace(/,(?=\d{3})/g, '').replace(/−/g, '-').replace(/^\+/, '').trim();
+  let t = String(s).replace(/,(?=\d{3})/g, '').replace(/−/g, '-').replace(/^\+/, '').trim().replace(/(\d)\.$/, '$1');   // "160." marks sig figs
   let m = /^(-?\d*\.?\d+)\s*[x×]\s*10\^?\{?(-?\d+)\}?$/.exec(t);
   if (m) return Number(m[1]) * Math.pow(10, Number(m[2]));
   if ((m = /^(-?\d+)\s*\/\s*(\d+)$/.exec(t))) return Number(m[1]) / Number(m[2]);
