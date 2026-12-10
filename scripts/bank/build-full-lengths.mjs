@@ -167,6 +167,7 @@ export function build(banks, prior = {}) {
     form.rc = { passages: pids, questions: rcItems.map((x) => x.id) };
     if (pids.length !== BLUEPRINT.rc.passages) r.short.push(`rc: ${pids.length} of 3 passages`);
     if (rcItems.length < BLUEPRINT.rc.min || rcItems.length > BLUEPRINT.rc.max) r.short.push(`rc: ${rcItems.length} questions (want 48 to 52)`);
+    for (const pid of pids) { const w = outPassages[pid] && outPassages[pid].words; if (w && (w < 1100 || w > 1400)) r.warn.push(`rc: passage ${pid} has ${w} words (want 1,100 to 1,400)`); }
     const a = audit && audit.forms && audit.forms[PAT_FORMS[t]];
     if (!a) r.short.push('pat: form not audited (node scripts/pat/audit-full-lengths.js)');
     else if (audit.engine !== engine) r.short.push('pat: audited on another engine version, rerun the audit');
