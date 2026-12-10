@@ -34,7 +34,8 @@ estimates the six earlier forms use (`scripts/bank/compose-ace-forms.mjs`), labe
 - QR (2026 outline only: no geometry, trigonometry or logarithms): applied problems 10, algebra 12,
   probability 6, statistics 5, data analysis 4, data sufficiency 3. Quantitative comparison is left
   out because it has four choices and every item here has five.
-- RC: three original passages of about 1,100 to 1,400 words (the ADA length), 16 or 17 questions each;
+- RC: three original passages aimed at the ADA length of about 1,100 to 1,400 words (built: FL1 1,126 to 1,265;
+  FL2 1,067 to 1,083; FL3 1,006 to 1,085, a little short of the range), 16 or 17 questions each;
   types detail, inference, EXCEPT, function, main idea and tone.
 
 The build fails a test that misses a quota, and warns when an answer letter keys more than 30 percent
@@ -67,7 +68,7 @@ the human gate.
 |---|---|---|---|---|---|---|---|---|
 | FL1 | 40 | 30 | 30 | 40 | 50 (3) | 90, seed F20261224 | 0 | built, awaiting review |
 | FL2 | 40 | 30 | 30 | 40 | 50 (3) | 90, seed F20261220 | 0 | built, awaiting review |
-| FL3 | | | | | | seed F20261227 | | not yet written |
+| FL3 | 40 | 30 | 30 | 40 | 50 (3) | 90, seed F20261227 | 0 | built, awaiting review |
 | FL4 | | | | | | seed F20261222 | | not yet written |
 | FL5 | | | | | | seed F20261308 | | not yet written |
 

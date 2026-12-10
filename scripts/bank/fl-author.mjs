@@ -144,14 +144,14 @@ export function checkCalc(rec) {
     const want = parseNum(c.want);
     if (want == null) { p.push('calc: cannot read "' + c.want + '"'); continue; }
     if (!Number.isFinite(v)) { p.push('calc: ' + c.expr + ' is not a number'); continue; }
-    const tol = Math.max(Math.abs(want) * 0.006, 1e-12);
+    const tol = want !== 0 ? Math.abs(want) * 0.006 : 1e-12;   // relative: tiny constants (10^-19) need it
     if (Math.abs(v - want) > tol) p.push('calc: ' + c.expr + ' = ' + v + ', not ' + c.want);
     const keyText = rec.choices[rec.key] || '';
     // no other choice may carry the computed value
     rec.choices.forEach((ch, i) => {
       if (i === rec.key) return;
       const n = leadNum(ch);
-      if (!c.loose && n != null && Math.abs(n - want) <= Math.max(Math.abs(want) * 1e-6, 1e-12)) p.push('calc: choice ' + L[i] + ' also equals ' + c.want);
+      if (!c.loose && n != null && Math.abs(n - want) <= (want !== 0 ? Math.abs(want) * 1e-6 : 1e-12)) p.push('calc: choice ' + L[i] + ' also equals ' + c.want);
     });
     if (!c.loose && !keyText.replace(/\s+/g, ' ').includes(c.want.replace(/\s+/g, ' '))) p.push('calc: the key "' + keyText + '" does not show ' + c.want);
   }
@@ -178,7 +178,7 @@ export function checkRecord(rec) {
   if (!rec.id) p.push('no id');
   if (!Array.isArray(rec.choices) || rec.choices.length !== 5) p.push('needs 5 choices, has ' + (rec.choices || []).length);
   if (!(rec.key >= 0 && rec.key < 5)) p.push('no key');
-  const norm = (s) => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  const norm = (s) => String(s).replace(/\s+/g, ' ').trim();   // case matters: TT and tt are different genotypes
   if (new Set((rec.choices || []).map(norm)).size !== (rec.choices || []).length) p.push('two choices read the same');
   if (!rec.stem || rec.stem.length < 12) p.push('no stem');
   if (![1, 2, 3].includes(rec.diff)) p.push('difficulty must be 1, 2 or 3');
