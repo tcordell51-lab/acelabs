@@ -66,7 +66,7 @@ the human gate.
 | Test | Bio | Gen Chem | OChem | QR | RC (passages) | PAT | Quarantined | Status |
 |---|---|---|---|---|---|---|---|---|
 | FL1 | 40 | 30 | 30 | 40 | 50 (3) | 90, seed F20261224 | 0 | built, awaiting review |
-| FL2 | | | | | | seed F20261220 | | not yet written |
+| FL2 | 40 | 30 | 30 | 40 | 50 (3) | 90, seed F20261220 | 0 | built, awaiting review |
 | FL3 | | | | | | seed F20261227 | | not yet written |
 | FL4 | | | | | | seed F20261222 | | not yet written |
 | FL5 | | | | | | seed F20261308 | | not yet written |
