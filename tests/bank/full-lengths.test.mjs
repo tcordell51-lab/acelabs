@@ -24,6 +24,7 @@ function fakeStore() { const m = new Map(); return { m, async get(k) { return m.
 
 // fixture: one tiny test, every section, plus its PAT card
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acefl-'));
+test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const mk = (id, section, test, n, extra = {}) => ({ id, bankId: id, bank: 'full-lengths', section, test, n, topic: 't', topicName: 'T', skill: 's', skillName: 'S', canon: null, difficulty: 2,
   stem: 'Stem of ' + id, choices: ['a', 'b', 'c', 'd', 'e'], answer: 2, why: 'Because.', traps: ['x', 'x', null, 'x', 'x'], hash: 'h-' + id, ...extra });
 const items = [mk('fl:t2-bio-01', 'bio', 2, 1), mk('fl:t1-bio-02', 'bio', 1, 2), mk('fl:t1-bio-01', 'bio', 1, 1), mk('fl:t1-gc-01', 'gc', 1, 1), mk('fl:t1-oc-01', 'oc', 1, 1),
