@@ -103,23 +103,23 @@
     } else if (kind === 'g2part') {
       m = sig3(n * M); var a4 = m / M * NA;
       out = { stem: 'How many ' + U + ' are in ' + fmt(m, 'g') + ' of ' + F + ' (' + Ms + ')?', key: a4, unit: U,
-        wrong: [{ v: m * NA, fam: 'skip', why: 'skipped the pit: grams times Avogadro' },
+        wrong: [{ v: m * NA, fam: 'skip', why: 'multiplied grams by Avogadro, with no stop at moles' },
           { v: M / m * NA, fam: 'inverted', why: 'divided the wrong way going into the pit' },
           { v: m / M, fam: 'stop', why: 'stopped in the pit (that is moles, not ' + U + ')' },
           { v: m / M * VM, fam: 'exit', why: 'took the liters exit instead of particles' }],
-        steps: ['Into the pit: ' + fmt(m, 'g') + ' ÷ ' + Ms + ' = ' + fmt(m / M, 'mol') + '.', 'Out to particles: × 6.022 × 10²³ = ' + fmt(a4, 'molecules') + '.'] };
+        steps: ['Into the pit: ' + fmt(m, 'g') + ' ÷ ' + Ms + ' = ' + fmt(m / M, 'mol') + '.', 'Out to particles: × 6.022 × 10²³ = ' + fmt(a4, U) + '.'] };
     } else if (kind === 'g2atoms') {
       var p = pick(c.f.filter(function (q) { return q[1] >= 2; }), rnd); el = p[0]; k = p[1];
       m = sig3(n * M); var mol = m / M, a5 = mol * k * NA, tot = atomsPer(c);
       out = { stem: 'How many ' + NAMES[el] + ' atoms are in ' + fmt(m, 'g') + ' of ' + F + ' (' + Ms + ')?', key: a5, unit: 'atoms',
         wrong: [{ v: mol * NA, fam: 'atoms', why: 'counted ' + U + ', not ' + NAMES[el] + ' atoms (each ' + F + ' has ' + k + ')' },
           { v: mol * tot * NA, fam: 'atoms', why: 'counted every atom in ' + F + ', not just ' + NAMES[el] },
-          { v: m * k * NA, fam: 'skip', why: 'skipped the pit: grams straight to atoms' },
+          { v: m * k * NA, fam: 'skip', why: 'went from grams straight to atoms, with no stop at moles' },
           { v: mol * k, fam: 'stop', why: 'stopped at moles of ' + NAMES[el] + ' atoms' }],
         steps: ['Into the pit: ' + fmt(m, 'g') + ' ÷ ' + Ms + ' = ' + fmt(mol, 'mol') + ' of ' + F + '.', 'Each ' + F + ' holds ' + k + ' ' + NAMES[el] + ' atoms: × ' + k + ' = ' + fmt(mol * k, 'mol') + '.', 'Out to particles: × 6.022 × 10²³ = ' + fmt(a5, 'atoms') + '.'] };
     } else if (kind === 'L2g') {
       V = sig3(n * VM); var a6 = V / VM * M, half = c.di ? molarMass({ f: [[c.f[0][0], 1]] }) : null;
-      var w6 = [{ v: V * M, fam: 'skip', why: 'skipped the pit: liters times molar mass' },
+      var w6 = [{ v: V * M, fam: 'skip', why: 'multiplied liters by molar mass, with no stop at moles' },
         { v: V / VM, fam: 'stop', why: 'stopped in the pit and called moles grams' },
         { v: VM / V * M, fam: 'inverted', why: 'divided 22.4 by the liters' }];
       w6.push(half ? { v: V / VM * half, fam: 'atoms', why: 'used the single-atom mass; ' + F + ' is diatomic' } : { v: V / VM * NA, fam: 'exit', why: 'took the particles exit instead of grams' });
@@ -127,6 +127,7 @@
         steps: ['Into the pit from liters at STP: ' + fmt(V, 'L') + ' ÷ 22.4 L/mol = ' + fmt(V / VM, 'mol') + '.', 'Out to grams: × ' + Ms + ' = ' + fmt(a6, 'g') + '.'] };
     } else { // pct
       var pp = pick(c.f, rnd); el = pp[0]; k = pp[1];
+      var dp = function (e) { return e === 'H' ? 3 : 2; };
       var Mx = c.f.reduce(function (s, q) { return s + AM[q[0]] * q[1]; }, 0), part = AM[el] * k, a7 = part / Mx * 100;
       var given = c.f.map(function (q) { return q[0] + ' = ' + AM[q[0]].toFixed(q[0] === 'H' ? 3 : 2); }).join(', ');
       var w7 = [{ v: k / atomsPer(c) * 100, fam: 'pct', why: 'used the share of atoms, not the share of mass' },
@@ -134,7 +135,7 @@
         { v: 100 - a7, fam: 'pct', why: 'gave the percent of everything except ' + NAMES[el] }];
       w7.push(k > 1 ? { v: AM[el] / Mx * 100, fam: 'atoms', why: 'forgot the subscript ' + k + ' on ' + el } : { v: a7 / 100, fam: 'pct', why: 'stopped at the fraction and never multiplied by 100' });
       out = { stem: 'What percent of the mass of ' + F + ' is ' + NAMES[el] + '? Use ' + given + '.', key: a7, unit: '%', wrong: w7,
-        steps: ['Mass of ' + el + ' in one ' + F + ': ' + k + ' × ' + AM[el].toFixed(2) + ' = ' + part.toFixed(2) + ' g.', 'Whole formula: ' + Mx.toFixed(2) + ' g/mol.', part.toFixed(2) + ' ÷ ' + Mx.toFixed(2) + ' × 100 = ' + fmt(a7, '%') + '.'] };
+        steps: ['Mass of ' + el + ' in one ' + F + ': ' + (k > 1 ? k + ' × ' + AM[el].toFixed(dp(el)) + ' = ' : '') + part.toFixed(dp(el)) + ' g.', 'Whole formula: ' + Mx.toFixed(2) + ' g/mol.', part.toFixed(dp(el)) + ' ÷ ' + Mx.toFixed(2) + ' × 100 = ' + fmt(a7, '%').replace(' %', '%') + '.'] };
     }
     out.kind = kind;
     return out;
@@ -159,14 +160,15 @@
       skill: SKILL[kind], skillName: kind === 'pct' ? 'Density and composition' : 'Mole concept', canon: SKILL[kind], sub: kind, subName: SUBSKILL[kind], difficulty: kind === 'g2atoms' || kind === 'pct' || kind === 'L2g' ? 3 : kind === 'g2part' ? 2 : 1,
       stem: q.stem, choices: rows.map(function (r) { return r.t; }), answer: answer,
       why: 'Everything goes through the pit. ' + q.steps.join(' '),
-      traps: rows.map(function (r) { return r.ok ? null : FAMILIES[r.fam].name + ': you ' + r.why + '.'; }),
+      traps: rows.map(function (r) { return r.ok ? null : FAMILIES[r.fam].name + '. You ' + r.why + '.'; }),
       fams: rows.map(function (r) { return r.ok ? null : r.fam; }),
       steps: q.steps, trick: 'GuacaMOLE: moles are the pit. Grams, particles and liters all go through it.', generated: true
     };
   }
   function many(n, seed, kinds) {
     var out = [], stems = {}, s = seed >>> 0, tries = 0;
-    while (out.length < n && tries < n * 20) { tries += 1; s = (s + 2654435761) >>> 0; var it = make(s, kinds ? kinds[out.length % kinds.length] : null); if (it && !stems[it.stem]) { stems[it.stem] = 1; out.push(it); } }
+    while (out.length < n && tries < n * 20) { tries += 1; s = (s + 2654435761) >>> 0; var it = make(s, kinds ? kinds[out.length % kinds.length] : null); var near = it && it.stem.replace(/^\D+?(?=[\d])/, '').split(' (')[0];  // same amount of the same compound, asked another way
+      if (it && !stems[it.stem] && !stems[near]) { stems[it.stem] = 1; stems[near] = 1; out.push(it); } }
     return out;
   }
   return { make: make, many: many, KINDS: KINDS, SUBSKILL: SUBSKILL, FAMILIES: FAMILIES, fmt: fmt, num: num };
