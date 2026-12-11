@@ -24,7 +24,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api; else root.AceLoopCore = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var RULES = { ROUND: 10, PASS: 8, MAX_ROUNDS: 3, FOCUS: 6, PROOF: 3, PROOF_MS: 90000, RECHECK: 3, RECHECK_DAYS: 7, SHORT: 5, SHORT_PASS: 4 };
+  var RULES = { EASY: 5, EASY_PASS: 4, ROUND: 10, PASS: 8, MAX_ROUNDS: 3, FOCUS: 6, PROOF: 3, PROOF_MS: 90000, RECHECK: 3, RECHECK_DAYS: 7, SHORT: 5, SHORT_PASS: 4 };
   var DAY = 864e5;
 
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -50,12 +50,12 @@
     return out;
   }
 
-  /* o: { size, missedSkills, rnd, minDifficulty, focus }. Returns { items, repeats }: repeats counts
+  /* o: { size, missedSkills, rnd, minDifficulty, maxDifficulty, focus }. Returns { items, repeats }: repeats counts
      questions the student has seen before, used only when the topic runs out of new ones. */
   function pickRound(pool, st, o) {
     o = o || {}; st = st || blank();
     var size = o.size || RULES.ROUND, rnd = o.rnd || Math.random, missed = o.missedSkills || [];
-    var ok = pool.filter(function (it) { return !o.minDifficulty || (it.difficulty || 2) >= o.minDifficulty; });
+    var ok = pool.filter(function (it) { var d = it.difficulty || 2; return (!o.minDifficulty || d >= o.minDifficulty) && (!o.maxDifficulty || d <= o.maxDifficulty); });
     if (ok.length < size) ok = pool.slice();
     var unseen = ok.filter(function (it) { return !st.seen[it.id]; });
     var focusN = missed.length ? Math.min(o.focus == null ? RULES.FOCUS : o.focus, size) : 0;

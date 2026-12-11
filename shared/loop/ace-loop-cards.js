@@ -25,6 +25,13 @@
     'gchem|mole-conv': {
       name: 'Mole Conversions', board: '/see/?b=mole-bridge', page: '/gc/guacamole/', pageName: 'GuacaMOLE',
       shortcut: 'GuacaMOLE: write the pit first. One arrow in, one arrow out.',
+      lesson: {
+        hook: 'GuacaMOLE: moles are the pit of the avocado. Everything goes through the pit.',
+        picture: { src: '/gc/guacamole/img/board-phone.jpg', alt: 'GuacaMOLE trick board: an avocado whose pit is MOLES. Grams connect by molar mass, particles by 6.022 times 10 to the 23rd, liters of gas at STP by 22.4 L per mol.' },
+        plain: 'A mole is just a count, like a dozen. A dozen is 12 of anything; a mole is 6.022 × 10²³ of anything.',
+        rule: ['Grams and moles: use the molar mass. Into the pit you divide, out of the pit you multiply.', 'Particles and moles: use 6.022 × 10²³.', 'Liters of a gas at STP and moles: use 22.4 L/mol.'],
+        example: { ask: 'How many molecules are in 22.0 g of CO₂ (44.0 g/mol)?', steps: ['Into the pit: 22.0 g ÷ 44.0 g/mol = 0.500 mol.', 'Out to particles: 0.500 × 6.022 × 10²³ = 3.01 × 10²³ molecules.'] }
+      },
       rules: {
         g2mol: 'Grams to moles: divide by molar mass.',
         mol2g: 'Moles to grams: multiply by molar mass.',
@@ -43,6 +50,12 @@
     'ochem|carbonyl': {
       name: 'Carbonyl chemistry', board: '/see/?b=carbonyl', page: '/tools/ochem/#carbonyl', pageName: 'Aldehydes and ketones',
       shortcut: 'Find the carbonyl carbon first: the nucleophile always goes there.',
+      lesson: {
+        hook: 'One attack, two endings: the nucleophile always hits the carbonyl carbon. Then it either stays (addition) or kicks something out (substitution).',
+        plain: 'A carbonyl is a carbon double-bonded to an oxygen, C=O. Oxygen pulls the electrons toward itself, so the carbon ends up slightly positive. Anything electron-rich (a nucleophile) goes after that carbon.',
+        rule: ['Aldehydes and ketones: addition. The nucleophile adds, and after workup the oxygen becomes OH.', 'Acid derivatives (acid chlorides, esters, amides): substitution. The nucleophile adds, then a leaving group gets kicked out and C=O comes back.'],
+        example: { ask: 'Acetaldehyde (CH₃CHO) reacts with CH₃MgBr, then dilute acid. What forms?', steps: ['Find the carbonyl carbon: it is the CHO carbon.', 'The Grignard adds its CH₃ there: an aldehyde, so this is addition.', 'Acid workup turns the O⁻ into OH: propan-2-ol, a secondary alcohol.'] }
+      },
       rules: {
         oc_grignard: 'A Grignard adds its R group to the carbonyl carbon; acid workup gives the alcohol. Formaldehyde gives 1°, other aldehydes 2°, ketones 3°. Esters take two and give 3°.',
         oc_alpha_acidity: 'An alpha hydrogen sits on the carbon next to C=O. It is acidic because the enolate\'s negative charge spreads onto oxygen; between two carbonyls it is far more acidic.',

@@ -90,3 +90,13 @@ test('the mole topic never runs out: a generated pool covers 3 rounds, a proof a
   const proof = C.pickRound(pool, st, { size: 3, minDifficulty: 2 }); assert.strictEqual(proof.repeats, 0);
   assert.ok(proof.items.every((i) => i.difficulty >= 2));
 });
+
+test('a starting-out round of 5 stays at difficulty 2 or below; a test-ready round stays at 3 or above', () => {
+  const pool = [];
+  for (let i = 0; i < 40; i += 1) pool.push({ id: 'd' + i, skill: 's' + (i % 4), difficulty: 1 + (i % 4) });
+  const easy = C.pickRound(pool, C.blank(), { size: C.RULES.EASY, maxDifficulty: 2, rnd: () => 0.3 });
+  assert.strictEqual(easy.items.length, 5);
+  assert.ok(easy.items.every((it) => it.difficulty <= 2));
+  const hard = C.pickRound(pool, C.blank(), { size: 10, minDifficulty: 3, rnd: () => 0.3 });
+  assert.ok(hard.items.every((it) => it.difficulty >= 3));
+});

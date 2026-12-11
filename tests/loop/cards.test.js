@@ -41,3 +41,14 @@ test('links land on real pages and real boards', () => {
     const p = T.page.split('#')[0]; assert.ok(fs.existsSync(path.join(ROOT, p, p.endsWith('/') ? 'index.html' : '')), key + ' page ' + T.page);
   }
 });
+
+test('each pilot topic has a starting-out lesson with a worked example, and no em dashes', () => {
+  [['gchem', 'mole-conv'], ['ochem', 'carbonyl']].forEach(([s, t]) => {
+    const L = K.topic(s, t).lesson;
+    assert.ok(L && L.hook && L.plain, t + ' has a hook and plain words');
+    assert.ok(L.rule.length >= 2, t + ' has rule lines');
+    assert.ok(L.example.ask && L.example.steps.length >= 2, t + ' has a worked example');
+    assert.ok(!JSON.stringify(L).includes('—'), t + ' has no em dash');
+    if (L.picture) assert.ok(fs.existsSync(path.join(ROOT, L.picture.src)) && L.picture.alt, t + ' picture exists with alt text');
+  });
+});
