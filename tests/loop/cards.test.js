@@ -11,11 +11,16 @@ global.window = global;
 require(path.join(ROOT, 'shared/ace-skills.js'));
 const V = require(path.join(ROOT, 'shared/ace-visuals.js'));
 
-const PILOTS = [['gchem', 'mole-conv', 'data/gchem.json'], ['ochem', 'carbonyl', 'data/ochem.json']];
+const PILOTS = [['gchem', 'mole-conv', 'data/gchem.json'], ['ochem', 'carbonyl', 'data/ochem.json'],
+  ['gchem', 'solutions', 'data/gchem.json'], ['gchem', 'gas-laws', 'data/gchem.json'], ['gchem', 'ph-basics', 'data/gchem.json'],
+  ['bio', 'membranes', 'data/bio.json'], ['bio', 'krebs-etc', 'data/bio.json'], ['bio', 'enzymes', 'data/bio.json'],
+  ['ochem', 'mech-sne', 'data/ochem.json'], ['ochem', 'ab-ochem', 'data/ochem.json'],
+  ['qr', 'pct-of', 'data/qr-topics.json'], ['qr', 'rate-time', 'data/qr-topics.json']];
 
 test('every skill in each pilot topic has a one-line rule', () => {
   for (const [s, t, file] of PILOTS) {
-    const items = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')).items.filter((i) => i.topic === t);
+    const items = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')).items.filter((i) => i.section === s && i.topic === t);
+    assert.ok(items.filter((i) => (i.difficulty || 2) <= 2).length >= 5, t + ' has 5 easy questions for Starting out');
     const T = K.topic(s, t); assert.ok(T, s + '|' + t);
     for (const it of items) assert.ok(T.rules[it.skill], t + ': no rule for ' + it.skill);
   }
@@ -37,13 +42,13 @@ test('links land on real pages and real boards', () => {
   const boards = new Set(V.tools.filter((x) => x.board).map((x) => x.board));
   for (const key of Object.keys(K.TOPICS)) {
     const T = K.TOPICS[key];
-    assert.ok(boards.has(T.board.replace('/see/?b=', '')), key + ' board ' + T.board);
-    const p = T.page.split('#')[0]; assert.ok(fs.existsSync(path.join(ROOT, p, p.endsWith('/') ? 'index.html' : '')), key + ' page ' + T.page);
+    if (T.board !== null) assert.ok(boards.has(T.board.replace('/see/?b=', '')), key + ' board ' + T.board);
+    const p = T.page.split('#')[0].split('?')[0]; assert.ok(fs.existsSync(path.join(ROOT, p, p.endsWith('/') ? 'index.html' : '')), key + ' page ' + T.page);
   }
 });
 
 test('each pilot topic has a starting-out lesson with a worked example, and no em dashes', () => {
-  [['gchem', 'mole-conv'], ['ochem', 'carbonyl']].forEach(([s, t]) => {
+  PILOTS.forEach(([s, t]) => {
     const L = K.topic(s, t).lesson;
     assert.ok(L && L.hook && L.plain, t + ' has a hook and plain words');
     assert.ok(L.rule.length >= 2, t + ' has rule lines');

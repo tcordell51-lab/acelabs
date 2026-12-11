@@ -36,9 +36,9 @@
 <script src="/shared/ace-question.js?v=11"></script>
 <script src="/shared/ace-set.js?v=5"></script>
 <script src="/shared/loop/ace-loop-core.js?v=2"></script>
-<script src="/shared/loop/ace-loop-cards.js?v=2"></script>
+<script src="/shared/loop/ace-loop-cards.js?v=3"></script>
 <script src="/shared/loop/ace-loop-gen-mole.js?v=2"></script>
-<script src="/shared/loop/ace-loop.js?v=2"></script>
+<script src="/shared/loop/ace-loop.js?v=3"></script>
 <script src="/shared/ace-ui.js?v=7" defer></script>
 <script>
 /* The mastery loop pilot (Dec 2026): Gen Chem mole conversions and OChem carbonyl chemistry.
@@ -49,7 +49,18 @@
   var q = new URLSearchParams(location.search), stage = document.getElementById('stage');
   var PILOTS = {
     'gchem|mole-conv': { bank: '/data/gchem.json', name: 'Gen Chem: Mole Conversions', blurb: 'GuacaMOLE questions made fresh every round, every key worked by code.', gen: true },
-    'ochem|carbonyl': { bank: '/data/ochem.json', name: 'OChem: Carbonyl chemistry', blurb: 'From the OChem bank, every question checked in the November audit.' }
+    'ochem|carbonyl': { bank: '/data/ochem.json', name: 'OChem: Carbonyl chemistry', blurb: 'From the OChem bank, every question checked in the November audit.' },
+    /* Ten more starting-out lessons, drafted Dec 11 for Thomas to check. */
+    'gchem|solutions': { bank: '/data/gchem.json', name: 'Gen Chem: Solutions and Concentration', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'gchem|gas-laws': { bank: '/data/gchem.json', name: 'Gen Chem: Gas Laws', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'gchem|ph-basics': { bank: '/data/gchem.json', name: 'Gen Chem: pH, pOH, Ka and Kb', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'bio|membranes': { bank: '/data/bio.json', name: 'Bio: Membranes and transport', blurb: 'Lesson draft, then the Bio bank.' },
+    'bio|krebs-etc': { bank: '/data/bio.json', name: 'Bio: Krebs cycle and electron transport', blurb: 'Lesson draft, then the Bio bank.' },
+    'bio|enzymes': { bank: '/data/bio.json', name: 'Bio: Enzymes', blurb: 'Lesson draft, then the Bio bank.' },
+    'ochem|mech-sne': { bank: '/data/ochem.json', name: 'OChem: Substitution and elimination', blurb: 'Lesson draft, then the OChem bank.' },
+    'ochem|ab-ochem': { bank: '/data/ochem.json', name: 'OChem: Acids and bases', blurb: 'Lesson draft, then the OChem bank.' },
+    'qr|pct-of': { bank: '/data/qr-topics.json', name: 'QR: Percent of a number', blurb: 'Lesson draft, then the QR bank.' },
+    'qr|rate-time': { bank: '/data/qr-topics.json', name: 'QR: Distance, rate and time', blurb: 'Lesson draft, then the QR bank.' }
   };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   if (q.get('preview') !== 'loop') {

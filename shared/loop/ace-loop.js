@@ -69,6 +69,7 @@
         ['build', 'Building', 'The loop: 10 questions, a fix for every miss, a fresh 10 until you hit 8.'],
         ['ready', 'Test-ready', '10 harder questions at test pace. Misses still get their fix.']].forEach(function (d) {
         if (d[0] === 'start' && !(T.lesson)) return;
+        if (d[0] === 'ready' && !o.generate && (o.items || []).filter(function (it) { return (it.difficulty || 2) >= 3; }).length < R.EASY) return;  // not enough hard questions yet
         var b = el('button', 'aui-card aui-card--flat lp-door'); b.type = 'button'; b.setAttribute('data-door', d[0]);
         b.appendChild(el('h3', 'aui-h3', d[1])); b.appendChild(el('p', 'aui-small', d[2]));
         if (st.stage === d[0]) b.appendChild(el('p', 'aui-small lp-last', 'Where you were last time'));
