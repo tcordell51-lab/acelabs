@@ -67,12 +67,17 @@ function day(at) { return DAY_FMT.format(new Date(at)); }
  * The Ace Log rows for one push. Pure. `attempts` is the raw push (before the Tool State
  * cleaner drops fields); every value is checked again here.
  */
+/** True for an answer the Ace Log takes: a practice-test miss (the rest go to the portal deck only). */
+export function isAceLogMiss(a) {
+  return !!a && typeof a === 'object' && a.ok !== true && a.kind === 'test' && a.assisted !== true
+    && Object.prototype.hasOwnProperty.call(TEST_SOURCES, String(a.src || ''));
+}
+
 export function aceLogRows(studentId, attempts, { subtopics = taxonomy(), now = Date.now() } = {}) {
   const out = []; const seen = new Set();
   for (const a of Array.isArray(attempts) ? attempts : []) {
-    if (!a || typeof a !== 'object' || a.ok === true || a.kind !== 'test' || a.assisted === true) continue;
+    if (!isAceLogMiss(a)) continue;
     const src = String(a.src || '');
-    if (!Object.prototype.hasOwnProperty.call(TEST_SOURCES, src)) continue;
     const id = String(a.id || '');
     if (!id || id.length > 160 || /[^A-Za-z0-9_.:-]/.test(id)) continue;
     const at = Number(a.at);
