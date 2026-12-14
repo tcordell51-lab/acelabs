@@ -158,6 +158,7 @@
   </section>
 </main>
 
+<script src="/shared/ace-portal.js?v=1"></script>
 <script src="/shared/ace-index.js?v=3"></script>
 <script src="/shared/ace-route.js?v=4"></script>
 <script src="/shared/ace-progress.js?v=8"></script>
@@ -165,7 +166,7 @@
 <script src="/shared/ace-visuals.js?v=11"></script>
 <script src="/shared/ace-plan.js?v=2"></script>
 <script src="/shared/ace-plan-core.js?v=2"></script>
-<script src="/shared/ace-ui.js?v=7" defer></script>
+<script src="/shared/ace-ui.js?v=8" defer></script>
 <script>
 (function () {
   'use strict';
@@ -235,6 +236,22 @@
   function noPlan() {
     if (diag) $('t-lede').textContent = 'Your diagnostic is in. Set your test date and your week, and the plan lays out every day from today to the test, starting with what the diagnostic showed.';
     go.href = S('/plan/');
+    recordSteps();
+  }
+  /* A coaching student from the ACE DAT Portal: the plan is the one their coach keeps in the portal.
+     No "set your test date", no diagnostic gate: the test date comes from the portal and the week
+     links back to it. Their Ace Labs record (Repair, sections) still draws above. */
+  var PORTAL = window.AcePortal && window.AcePortal.current();
+  if (PORTAL && PORTAL.role === 'student') { portalPlan(PORTAL); return; }
+  function portalPlan(c) {
+    var left = window.AcePortal.daysToTest(c), pill = $('t-pill'), week = window.AcePortal.link('week');
+    if (left != null && left >= 0) { pill.hidden = false; pill.textContent = left === 0 ? 'Test day' : left === 1 ? '1 day to test' : left + ' days to test'; }
+    $('t-k').textContent = c.first ? 'Welcome back, ' + c.first : 'Welcome back';
+    $('t-h').textContent = 'Your plan is in your portal';
+    $('t-lede').textContent = (c.coach ? 'You and ' + c.coach + ' keep' : 'Your coach keeps') + ' your week in the ACE DAT Portal. Open today\'s tasks there. Anything you practice here saves to your record, and misses come back in Repair.';
+    go.href = week; go.setAttribute('data-step', 'portal-week'); label.textContent = 'Open this week in my portal';
+    $('w-all').href = week; $('w-all').textContent = 'Open my week';
+    $('w-empty').textContent = 'Your week lives in your portal, built with your coach. Practice from it lands here.';
     recordSteps();
   }
   if (!state) { noPlan(); return; }

@@ -37,7 +37,7 @@
 //              upgrade: while either subject window is open, $150 buys the full pass (the $99
 //              counts toward $249); the full pass then runs 90 days from the upgrade
 import crypto from 'node:crypto';
-import { signToken, sessionSecret, SESSION_TYP, SESSION_COOKIE, STUDENT_ID, usableSecret } from './ace-token.mjs';
+import { signToken, sessionSecret, SESSION_TYP, SESSION_COOKIE, STUDENT_ID, usableSecret, handoffKey } from './ace-token.mjs';
 
 export const STORE = 'ace-labs-accounts';
 export const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
@@ -287,7 +287,7 @@ export function accountCookie(token, maxAge) {
 
 /** Sign an Ace Labs session for an account with the access just resolved. */
 export async function mintAccountSession(acct, access, env, now = Math.floor(Date.now() / 1000)) {
-  const secret = env.ACE_LABS_HANDOFF_SECRET;
+  const secret = await handoffKey(env);
   if (!usableSecret(secret)) throw Object.assign(new Error('not configured'), { status: 503 });
   const hours = Math.max(1, Math.min(72, Number(env.ACE_LABS_SESSION_HOURS) || 12));
   const exp = now + hours * 3600;

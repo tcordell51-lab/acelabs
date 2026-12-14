@@ -9,14 +9,23 @@
 // The student id comes only from the verified token. Nothing in the URL or the body is
 // trusted as an identity.
 //
-// Env: ACE_LABS_SIGN_IN (the flag), ACE_LABS_HANDOFF_SECRET (shared with the portal),
-//      ACE_LABS_SESSION_HOURS (optional, default 12).
-import { json, signInEnabled, usableSecret, verifyToken, signToken, sessionSecret, HANDOFF_TYP, SESSION_TYP, SESSION_COOKIE, STUDENT_ID, TokenError } from '../lib/ace-token.mjs';
+// Portal mode (2026-12-13): this works whenever a handoff key exists (ACE_LABS_HANDOFF_SECRET, or
+// the key derived from ACE_BANK_SERVER_KEY, see handoffKey), with or without the gate
+// (ACE_LABS_SIGN_IN). A portal student is signed in; every other visitor sees the site as before.
+//
+// The token may carry the student's profile from the portal (first name, test date, coach first
+// name). It is cleaned here, kept in the signed session and handed back, so Ace Labs can show the
+// student's name and use the portal's test date and plan instead of asking again.
+//
+// Env: ACE_LABS_HANDOFF_SECRET or ACE_BANK_SERVER_KEY (shared with the portal),
+//      ACE_LABS_SIGN_IN (the gate, optional), ACE_LABS_SESSION_HOURS (optional, default 12).
+import { json, signInEnabled, portalHandoffEnabled, handoffKey, usableSecret, verifyToken, signToken, sessionSecret, cleanProfile, HANDOFF_TYP, SESSION_TYP, SESSION_COOKIE, STUDENT_ID, TokenError } from '../lib/ace-token.mjs';
+import { portalOrigin } from './ace-session.mjs';
 
 // Who may hand a visitor to Ace Labs. A later pass (crash course buyers) is one more row:
 // its own token type, its own secret, and the entitlement it grants.
 const ISSUERS = {
-  [HANDOFF_TYP]: { iss: 'acethedat-portal', secretEnv: 'ACE_LABS_HANDOFF_SECRET', ent: () => ['all'], src: 'portal' },
+  [HANDOFF_TYP]: { iss: 'acethedat-portal', key: handoffKey, ent: () => ['all'], src: 'portal' },
 };
 
 async function defaultJtiStore() {
@@ -38,15 +47,15 @@ export function sessionCookie(token, maxAge) {
 
 export async function handleExchange(req, { env = process.env, now = Math.floor(Date.now() / 1000), jtiStore } = {}) {
   if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
-  if (!signInEnabled(env)) return json(404, { ok: false, error: 'sign_in_off' });
-  const secret = env.ACE_LABS_HANDOFF_SECRET;
+  if (!signInEnabled(env) && !portalHandoffEnabled(env)) return json(404, { ok: false, error: 'sign_in_off' });
+  const secret = await handoffKey(env);
   if (!usableSecret(secret)) return json(503, { ok: false, error: 'not_configured' });
 
   let body; try { body = JSON.parse((await req.text()).slice(0, 8192) || '{}'); } catch { return json(400, { ok: false, error: 'bad_json' }); }
   const issuer = ISSUERS[HANDOFF_TYP];
   let claim;
   try {
-    claim = await verifyToken(String(body.token || ''), env[issuer.secretEnv], { typ: HANDOFF_TYP, aud: new URL(req.url).host, now });
+    claim = await verifyToken(String(body.token || ''), await issuer.key(env), { typ: HANDOFF_TYP, aud: new URL(req.url).host, now });
   } catch (e) {
     return json(401, { ok: false, error: e instanceof TokenError ? e.reason : 'invalid' });
   }
@@ -67,9 +76,12 @@ export async function handleExchange(req, { env = process.env, now = Math.floor(
 
   const hours = Math.max(1, Math.min(72, Number(env.ACE_LABS_SESSION_HOURS) || 12));
   const exp = now + hours * 3600;
+  const profile = role === 'student' ? cleanProfile(claim.prof) : null;
   const session = { v: 1, typ: SESSION_TYP, sub: String(claim.sub), role, view, ent: issuer.ent(claim), src: issuer.src, iat: now, exp };
+  if (profile) session.prof = profile;
   const token = await signToken(session, await sessionSecret(secret));
-  return json(200, { ok: true, token, exp, sub: session.sub, role, view }, { 'Set-Cookie': sessionCookie(token, hours * 3600) });
+  return json(200, { ok: true, token, exp, sub: session.sub, role, view, src: issuer.src, profile, portal: portalOrigin(env), gate: signInEnabled(env) },
+    { 'Set-Cookie': sessionCookie(token, hours * 3600) });
 }
 
 export default async (req) => {

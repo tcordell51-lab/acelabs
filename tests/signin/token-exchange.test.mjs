@@ -72,10 +72,12 @@ test('an expired session is no session', async () => {
   assert.equal(await sessionFromRequest(req('/x', { headers: { cookie: `${SESSION_COOKIE}=${t}` } }), ON, { now: NOW }), null);
 });
 
-test('flag off: the exchange answers 404 and the status says only "enabled: false"', async () => {
-  const off = { ACE_LABS_HANDOFF_SECRET: SECRET };
+test('flag off and no handoff key: the exchange answers 404 and the status says only "enabled: false"', async () => {
+  const off = {};
   assert.equal((await handleExchange(post(portalHandoff()), { env: off, now: NOW, jtiStore: null })).status, 404);
   assert.deepEqual(await (await handleSession(req('/.netlify/functions/ace-session'), { env: off, now: NOW })).json(), { enabled: false });
+  const short = { ACE_BANK_SERVER_KEY: 'short' };
+  assert.deepEqual(await (await handleSession(req('/.netlify/functions/ace-session'), { env: short, now: NOW })).json(), { enabled: false });
 });
 
 test('flag on without a usable secret: nothing is accepted', async () => {

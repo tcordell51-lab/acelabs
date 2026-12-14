@@ -179,11 +179,21 @@
     var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=5'; t.defer = true; document.head.appendChild(t);
   }
 
+  /* A student who came in from the ACE DAT Portal: the portal bar and the record sync (shared/ace-portal.js).
+     Loaded only when this browser holds a portal sign-in, so other visitors fetch nothing. */
+  function portal() {
+    if (window.AcePortal || document.querySelector('script[src*="/shared/ace-portal.js"]')) return;
+    try { var s = JSON.parse(localStorage.getItem('ace.v1.session') || 'null'); if (!s || s.src !== 'portal') return; } catch (e) { return; }
+    var t = document.createElement('script'); t.src = '/shared/ace-portal.js?v=1'; t.defer = true; document.head.appendChild(t);
+  }
+
   function mount() {
     if (api.mounted || !document.body) return;
-    docStyle(); tabs();
+    docStyle(); tabs(); portal();
     var host = build();
     root.insertBefore(host, document.body);
+    var portalBar = document.getElementById('ace-portal-bar');   // a portal student's bar stays on top (shared/ace-portal.js)
+    if (portalBar) root.insertBefore(portalBar, host);
     root.classList.add('ace-shell-on');
     api.mounted = true;
     api.host = host;

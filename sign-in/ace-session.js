@@ -1,8 +1,9 @@
 /* ace-session.js : the portal sign-in on the Ace Labs side.
 
-   This file is only ever loaded when the sign-in is switched on (ACE_LABS_SIGN_IN):
-   the edge gate adds it to each page, and /sign-in/ loads it itself. With the switch
-   off no page includes it and nothing here runs.
+   Loaded when the sign-in is switched on (ACE_LABS_SIGN_IN): the edge gate adds it to each
+   page, and /sign-in/ loads it itself. Portal mode (2026-12-13): with the gate off it is also
+   loaded by shared/ace-portal.js, but only in a browser that holds a portal sign-in, so a
+   standalone visitor never runs it.
 
    What it does
      1. Handoff. The portal sends a signed-in student here with a two minute token in
@@ -193,16 +194,24 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
     return m[1];
   }
-  function exchange(token) {
+  function exchange(token, portal) {
     return fetch(FN + 'ace-session-exchange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ token: token }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (res) {
         if (!res.ok || !res.token) return { ok: false, error: res.error || 'failed' };
+        if (!res.portal && portal) res.portal = portal;
         return keep(res);
       }, function () { return { ok: false, error: 'network' }; });
   }
   function keep(res) {
-    setJson('session', { token: res.token, exp: res.exp, sub: res.sub, role: res.role, view: res.view || null, src: res.src || 'portal', plan: res.plan || '', until: res.until || 0 });
+    var sess = { token: res.token, exp: res.exp, sub: res.sub, role: res.role, view: res.view || null, src: res.src || 'portal', plan: res.plan || '', until: res.until || 0 };
+    // a portal sign-in also keeps who it is for (first name, test date, coach) and where the portal is,
+    // so every page can show the portal bar and the home page can use the portal's plan (shared/ace-portal.js)
+    if (sess.src === 'portal') {
+      if (res.profile && typeof res.profile === 'object') sess.profile = { first: String(res.profile.first || '').slice(0, 40), testDate: String(res.profile.testDate || '').slice(0, 10), coach: String(res.profile.coach || '').slice(0, 40) };
+      if (/^https:\/\/[a-z0-9.-]+$/i.test(String(res.portal || ''))) sess.portal = res.portal;
+    }
+    setJson('session', sess);
     var swapped = res.role === 'student' ? claimCache(res.sub) : false;
     emit({ type: 'signed-in', sub: res.sub, role: res.role });
     return { ok: true, swapped: swapped, role: res.role, next: res.next, plan: res.plan };
