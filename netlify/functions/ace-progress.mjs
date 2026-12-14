@@ -13,10 +13,15 @@
 // upserted on Client Submit ID, so a retry never adds a row. A transient Airtable failure there
 // answers 503, the browser keeps its outbox and sends again (the Tool State save drops repeats).
 //
+// Its other misses (drill, lab, Repair, non-practice tests) go to the portal's personal deck instead,
+// never the Ace Log: one Tool State row "<Portal ID>:labs-misses" (ace-portal-deck.mjs), the same
+// retry rule.
+//
 // Env: ACE_LABS_SIGN_IN or portal mode (ACE_LABS_HANDOFF_SECRET / ACE_BANK_SERVER_KEY), AIRTABLE_PAT.
 import { json, signInEnabled, portalHandoffEnabled, sessionFromRequest, STUDENT_ID } from '../lib/ace-token.mjs';
 import { airtableConfigured, loadProgress, savePush } from '../lib/ace-progress-store.mjs';
 import { aceLogRows, upsertAceLog } from '../lib/ace-portal-acelog.mjs';
+import { saveDeckMisses } from '../lib/ace-portal-deck.mjs';
 
 const MAX_BODY = 512 * 1024;
 
@@ -54,17 +59,23 @@ export async function handleProgress(req, { env = process.env, fetchImpl = fetch
     const named = String(body.student || body.studentId || asked || '').trim();
     if (named && named !== session.sub) return json(403, { ok: false, error: 'not_permitted' });
     const { saved, state } = await savePush(session.sub, body, env, fetchImpl);
-    let aceLog = 0;
+    let aceLog = 0; let deck = 0;
     if (session.src === 'portal') {
+      const transient = (e) => { const st = Number(e && e.airtableStatus) || 0; return st === 0 || st === 429 || st >= 500; };
       try {
         aceLog = await upsertAceLog(aceLogRows(session.sub, body.attempts), env, fetchImpl);
       } catch (e) {
-        const st = Number(e && e.airtableStatus) || 0;
-        if (st === 0 || st === 429 || st >= 500) return json(503, { ok: false, error: 'ace_log_retry' });
+        if (transient(e)) return json(503, { ok: false, error: 'ace_log_retry' });
         aceLog = -1;   // a permanent refusal (a field or permission): the progress itself is saved
       }
+      try {
+        deck = await saveDeckMisses(session.sub, body.attempts, env, fetchImpl);
+      } catch (e) {
+        if (transient(e)) return json(503, { ok: false, error: 'deck_retry' });
+        deck = -1;
+      }
     }
-    return json(200, { ok: true, saved, updated: state.updated, aceLog });
+    return json(200, { ok: true, saved, updated: state.updated, aceLog, deck });
   }
   return json(405, { ok: false, error: 'GET or POST' });
 }
