@@ -9,6 +9,9 @@
 //                                     and queued for his item-by-item review (scripts/bank/ochem-depth.json)
 //   GET  ?section=ochem-depth&export=1   his decisions on that batch, the file
 //                                     scripts/bank/apply-depth-review.mjs reads
+//   GET  ?section=fl[&sub=bio|gc|oc|qr|rc|pat]   the five Ace Labs full-length tests, one subject at a
+//                                     time, Test 1 to 5 in order, with review-minute estimates per subject
+//   GET  ?section=fl&export=1         his decisions on them, the file scripts/bank/apply-full-length-review.mjs reads
 //   GET or POST ?walk=ochem | gchem   the walk-through sign-off sitting (page: /coach/bank-review/walk/),
 //                                     same reviewer check, see netlify/lib/ace-walk-review.mjs
 //
@@ -17,10 +20,32 @@
 // changes for students until he approves.
 import { json } from '../lib/ace-token.mjs';
 import { handleWalk } from '../lib/ace-walk-review.mjs';
-import { BANKS, DEPTH_BANKS, DECISIONS, blobStore, caller, formStatus, itemById, loadBank, loadJson, loadPassages, readDecisions, reviewConfigured, statusOf, writeDecision } from '../lib/ace-bank-store.mjs';
+import { BANKS, DEPTH_BANKS, DECISIONS, FL_BANK, blobStore, caller, flApproved, flFormStatus, flManifest, formStatus, itemById, loadBank, loadFlPassages, loadJson, loadPassages, readDecisions, reviewConfigured, statusOf, writeDecision } from '../lib/ace-bank-store.mjs';
 
-const SECTION_BANK = { bio: 'bio', gc: 'gchem', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
-const QUEUE_SECTION = { bio: 'bio', gchem: 'gc', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
+const SECTION_BANK = { bio: 'bio', gc: 'gchem', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth', fl: FL_BANK };
+const QUEUE_SECTION = { bio: 'bio', gchem: 'gc', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth', [FL_BANK]: 'fl' };
+// Full lengths: one subject at a time (Thomas reviews about 3 hours a day, a subject a day), and inside a
+// subject Test 1 to Test 5 in question order. Minutes are an estimate of review time, not test time.
+export const FL_SUBJECTS = [
+  { key: 'bio', name: 'Biology', perItem: 1.0 }, { key: 'gc', name: 'Gen Chem', perItem: 1.2 }, { key: 'oc', name: 'OChem', perItem: 1.2 },
+  { key: 'qr', name: 'QR', perItem: 1.0 }, { key: 'rc', name: 'Reading', perItem: 1.0, perPassage: 6 }, { key: 'pat', name: 'PAT forms', perItem: 12 }
+];
+const FL_SEC = { bio: 'bio', gc: 'gc', oc: 'oc', qr: 'qr', rc: 'rc', pat: 'pat' };
+export function flQueue(items, decisions, sub) {
+  const subs = sub ? FL_SUBJECTS.filter((s) => s.key === sub) : FL_SUBJECTS;
+  const rows = [];
+  for (const s of subs) {
+    items.filter((x) => x.section === FL_SEC[s.key]).sort((a, b) => a.test - b.test || a.n - b.n)
+      .forEach((it) => rows.push({ id: it.id, part: s.key, test: it.test, status: statusOf(it, decisions), skill: it.canonName || it.skillName || it.rcType || 'PAT', difficulty: it.difficulty }));
+  }
+  const subjects = FL_SUBJECTS.map((s) => {
+    const list = items.filter((x) => x.section === FL_SEC[s.key]);
+    const passages = new Set(list.map((x) => x.passageId).filter(Boolean)).size;
+    const open = list.filter((x) => ['open', 'changed'].includes(statusOf(x, decisions))).length;
+    return { key: s.key, name: s.name, items: list.length, open, minutes: Math.round(list.length * s.perItem + passages * (s.perPassage || 0)) };
+  });
+  return { rows, subjects };
+}
 
 export async function handleReview(req, { env = process.env, store, now = Date.now(), opts } = {}) {
   if (!reviewConfigured(env)) return json(503, { ok: false, error: 'not_configured' });
@@ -38,12 +63,29 @@ export async function handleReview(req, { env = process.env, store, now = Date.n
       const it = itemById(id, opts);
       if (!it) return json(404, { ok: false, error: 'no_item' });
       const out = { ok: true, item: it, status: statusOf(it, decisions), decision: decisions[id] || null };
-      if (it.passageId) { const p = loadPassages(opts)[it.passageId]; if (p) out.passage = { id: p.id, title: p.title, paragraphs: p.paragraphs }; }
+      if (it.passageId) { const p = (it.bank === FL_BANK ? loadFlPassages(opts) : loadPassages(opts))[it.passageId]; if (p) out.passage = { id: p.id, title: p.title, paragraphs: p.paragraphs }; }
+      if (it.bank === FL_BANK) out.recorded = flApproved(it, flManifest(opts));
       return json(200, out);
     }
     const bank = SECTION_BANK[url.searchParams.get('section') || 'bio'];
     if (!bank) return json(400, { ok: false, error: 'bad_section' });
     const byId = Object.fromEntries(loadBank(bank, opts).map((x) => [x.id, x]));
+    if (bank === FL_BANK) {
+      const all = Object.values(byId);
+      if (url.searchParams.get('export')) {
+        return json(200, { ok: true, format: 1, kind: 'ace-fl-review', section: 'fl', exportedAt: now,
+          decisions: Object.fromEntries(all.filter((x) => decisions[x.id]).map((x) => [x.id, decisions[x.id]])) });
+      }
+      const sub = url.searchParams.get('sub');
+      if (sub && !FL_SUBJECTS.some((s) => s.key === sub)) return json(400, { ok: false, error: 'bad_sub' });
+      const q = flQueue(all, decisions, sub);
+      const counts = { open: 0, approve: 0, fix: 0, reject: 0, changed: 0 };
+      q.rows.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+      const manifest = flManifest(opts);
+      const tests = (manifest.tests || []).map((t) => flFormStatus(t, manifest, opts));
+      return json(200, { ok: true, section: 'fl', fl: true, sub: sub || null, subjects: q.subjects, seedSize: q.rows.length, seedDone: q.rows.filter((r) => r.status !== 'open' && r.status !== 'changed').length,
+        counts, items: q.rows, forms: tests, how: who.how });
+    }
     if (DEPTH_BANKS[bank] && url.searchParams.get('export')) {
       // every decision on the batch, with the hash it was made for; the apply step checks each one
       return json(200, { ok: true, format: 1, kind: 'ace-depth-review', section: QUEUE_SECTION[bank], exportedAt: now,
