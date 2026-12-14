@@ -53,6 +53,14 @@
     var t = document.createElement('script'); t.src = '/shared/ace-tabs.js?v=5'; t.defer = true; document.head.appendChild(t);
   }
 
+  /* A student who came in from the ACE DAT Portal: the portal bar and the record sync (shared/ace-portal.js).
+     Loaded only when this browser holds a portal sign-in, so other visitors fetch nothing. */
+  function portal() {
+    if (window.AcePortal || document.querySelector('script[src*="/shared/ace-portal.js"]')) return;
+    try { var s = JSON.parse(localStorage.getItem('ace.v1.session') || 'null'); if (!s || s.src !== 'portal') return; } catch (e) { return; }
+    var t = document.createElement('script'); t.src = '/shared/ace-portal.js?v=1'; t.defer = true; document.head.appendChild(t);
+  }
+
   /* XP and the daily streak (shared/ace-mastery.js) show in the bar on every page. */
   function mastery() {
     if (window.AceMastery) { if (window.AceMastery.pill) window.AceMastery.pill(); return; }
@@ -62,7 +70,7 @@
 
   function mount() {
     if (api.mounted || !document.body) return;
-    font(); tabs();
+    font(); tabs(); portal();
     if (framed() || (params && params.has('embed')) || document.documentElement.getAttribute('data-ace-bar') === 'off' || timed()) return;
     var here = api.place = placeFor(location.pathname);
     var links = ORDER.map(function (id) { return PLACES.filter(function (p) { return p.id === id; })[0]; }).map(function (p) {
@@ -77,7 +85,9 @@
         '<button class="aui-bar__menu" type="button" aria-expanded="false" aria-controls="ace-bar-sheet">Menu</button>' +
       '</div>' +
       '<nav class="aui-bar__sheet" id="ace-bar-sheet" aria-label="Ace Labs menu">' + links + '</nav>';
-    document.body.insertBefore(bar, document.body.firstChild);
+    var portalBar = document.getElementById('ace-portal-bar');   // a portal student's bar stays on top (shared/ace-portal.js)
+    if (portalBar && portalBar.parentNode === document.body) document.body.insertBefore(bar, portalBar.nextSibling);
+    else document.body.insertBefore(bar, document.body.firstChild);
     var btn = bar.querySelector('.aui-bar__menu');
     function setOpen(open) { bar.setAttribute('data-open', open ? 'true' : 'false'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.textContent = open ? 'Close' : 'Menu'; }
     btn.addEventListener('click', function () { setOpen(bar.getAttribute('data-open') !== 'true'); });

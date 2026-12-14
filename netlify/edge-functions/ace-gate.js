@@ -24,7 +24,7 @@ function readEnv() {
     try { if (typeof Deno !== 'undefined') return Deno.env.get(k); } catch { /* fall through */ }
     return undefined;
   };
-  return { ACE_LABS_SIGN_IN: get('ACE_LABS_SIGN_IN'), ACE_LABS_HANDOFF_SECRET: get('ACE_LABS_HANDOFF_SECRET') };
+  return { ACE_LABS_SIGN_IN: get('ACE_LABS_SIGN_IN'), ACE_LABS_HANDOFF_SECRET: get('ACE_LABS_HANDOFF_SECRET'), ACE_BANK_SERVER_KEY: get('ACE_BANK_SERVER_KEY') };
 }
 
 function withHeaders(res, set, remove = []) {

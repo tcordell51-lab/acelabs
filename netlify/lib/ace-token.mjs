@@ -90,7 +90,48 @@ export async function sessionSecret(handoffSecret) {
   return b64u(sig);
 }
 
+/**
+ * The key both sites sign the portal handoff with (2026-12-13).
+ *
+ *   ACE_LABS_HANDOFF_SECRET  used as is when it is set (32+ characters)
+ *   ACE_BANK_SERVER_KEY      otherwise: the server key the two sites already share for the bank,
+ *                            never used directly. The handoff key is HMAC(key, HANDOFF_KEY_LABEL),
+ *                            so a value that passes the bank check can never pass as a token,
+ *                            and a token never reveals the bank key.
+ *
+ * The portal derives the same key the same way (netlify/functions/_lib/aceLabsHandoff.js).
+ * Returns '' when neither is set: then no portal sign-in is accepted.
+ */
+export const HANDOFF_KEY_LABEL = 'ace-labs-handoff-v1';
+export async function handoffKey(env) {
+  const own = env && env.ACE_LABS_HANDOFF_SECRET;
+  if (usableSecret(own)) return own;
+  const bank = env && env.ACE_BANK_SERVER_KEY;
+  if (!usableSecret(bank)) return '';
+  const sig = new Uint8Array(await (await subtle()).sign('HMAC', await key(bank), enc.encode(HANDOFF_KEY_LABEL)));
+  return b64u(sig);
+}
+
+/**
+ * Portal mode: a coaching student who comes in from the portal is signed in, even while the
+ * gate (ACE_LABS_SIGN_IN) is off and every page stays open to everyone else. On whenever a
+ * handoff key exists. Standalone visitors see no change: nothing is locked by this.
+ */
+export function portalHandoffEnabled(env) {
+  return usableSecret(env && env.ACE_LABS_HANDOFF_SECRET) || usableSecret(env && env.ACE_BANK_SERVER_KEY);
+}
+
 export const STUDENT_ID = /^[A-Za-z0-9_-]{1,40}$/;
+
+/** A Portal profile claim, cleaned: first name, test date (YYYY-MM-DD or ''), coach first name. */
+export function cleanProfile(p) {
+  if (!p || typeof p !== 'object') return null;
+  const word = (v, n) => String(v == null ? '' : v).replace(/[^A-Za-z' -]/g, '').trim().slice(0, n);
+  const first = word(p.first, 40);
+  const testDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.testDate || '')) ? String(p.testDate) : '';
+  const coach = word(p.coach, 40);
+  return first || testDate || coach ? { first, testDate, coach } : null;
+}
 
 export function readCookie(header, name) {
   const parts = String(header || '').split(/;\s*/);
@@ -122,7 +163,7 @@ export function accountsEnabled(env) {
  * requests, which cannot carry a header).
  */
 export async function sessionFromRequest(request, env, { now, cookieOnly = false, headerOnly = false } = {}) {
-  const secret = env && env.ACE_LABS_HANDOFF_SECRET;
+  const secret = await handoffKey(env);
   if (!usableSecret(secret)) return null;
   const h = request.headers;
   const candidates = [];

@@ -9,14 +9,19 @@
 //
 // Storage: Airtable, Tool State table (see netlify/lib/ace-progress-store.mjs). The
 // browser's localStorage is only a cache of this.
-// Env: ACE_LABS_SIGN_IN, ACE_LABS_HANDOFF_SECRET, AIRTABLE_PAT.
-import { json, signInEnabled, sessionFromRequest, STUDENT_ID } from '../lib/ace-token.mjs';
+// A portal student's practice-test misses also go to the portal's Ace Log (ace-portal-acelog.mjs):
+// upserted on Client Submit ID, so a retry never adds a row. A transient Airtable failure there
+// answers 503, the browser keeps its outbox and sends again (the Tool State save drops repeats).
+//
+// Env: ACE_LABS_SIGN_IN or portal mode (ACE_LABS_HANDOFF_SECRET / ACE_BANK_SERVER_KEY), AIRTABLE_PAT.
+import { json, signInEnabled, portalHandoffEnabled, sessionFromRequest, STUDENT_ID } from '../lib/ace-token.mjs';
 import { airtableConfigured, loadProgress, savePush } from '../lib/ace-progress-store.mjs';
+import { aceLogRows, upsertAceLog } from '../lib/ace-portal-acelog.mjs';
 
 const MAX_BODY = 512 * 1024;
 
 export async function handleProgress(req, { env = process.env, fetchImpl = fetch, now } = {}) {
-  if (!signInEnabled(env)) return json(404, { ok: false, error: 'sign_in_off' });
+  if (!signInEnabled(env) && !portalHandoffEnabled(env)) return json(404, { ok: false, error: 'sign_in_off' });
   const session = await sessionFromRequest(req, env, { now, headerOnly: true });
   if (!session) return json(401, { ok: false, error: 'sign_in_required' });
   if (!airtableConfigured(env)) return json(503, { ok: false, error: 'not_configured' });
@@ -49,7 +54,17 @@ export async function handleProgress(req, { env = process.env, fetchImpl = fetch
     const named = String(body.student || body.studentId || asked || '').trim();
     if (named && named !== session.sub) return json(403, { ok: false, error: 'not_permitted' });
     const { saved, state } = await savePush(session.sub, body, env, fetchImpl);
-    return json(200, { ok: true, saved, updated: state.updated });
+    let aceLog = 0;
+    if (session.src === 'portal') {
+      try {
+        aceLog = await upsertAceLog(aceLogRows(session.sub, body.attempts), env, fetchImpl);
+      } catch (e) {
+        const st = Number(e && e.airtableStatus) || 0;
+        if (st === 0 || st === 429 || st >= 500) return json(503, { ok: false, error: 'ace_log_retry' });
+        aceLog = -1;   // a permanent refusal (a field or permission): the progress itself is saved
+      }
+    }
+    return json(200, { ok: true, saved, updated: state.updated, aceLog });
   }
   return json(405, { ok: false, error: 'GET or POST' });
 }

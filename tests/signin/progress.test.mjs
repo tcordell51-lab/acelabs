@@ -98,10 +98,16 @@ test('a coach reads only the one student in their session, and never writes', as
   assert.equal((await write(db, coach, { items: { q1: item(5000) } }, '?student=S35')).status, 403);
 });
 
-test('flag off: the function is not there', async () => {
+test('flag off and no handoff key: the function is not there', async () => {
+  const db = fakeAirtable();
+  const res = await handleProgress(req(FN, { headers: await hdr({}) }), { env: { ...ON, ACE_LABS_SIGN_IN: '', ACE_LABS_HANDOFF_SECRET: '' }, fetchImpl: db.fetchImpl, now: NOW });
+  assert.equal(res.status, 404); assert.equal(db.calls.length, 0);
+});
+
+test('portal mode: gate off but a handoff key set, a portal student still syncs', async () => {
   const db = fakeAirtable();
   const res = await handleProgress(req(FN, { headers: await hdr({}) }), { env: { ...ON, ACE_LABS_SIGN_IN: '' }, fetchImpl: db.fetchImpl, now: NOW });
-  assert.equal(res.status, 404); assert.equal(db.calls.length, 0);
+  assert.equal(res.status, 200);
 });
 
 test('merge: the newest copy of a question and of a miss wins; repeats of an answer are dropped', async () => {

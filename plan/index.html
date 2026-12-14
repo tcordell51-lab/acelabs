@@ -359,6 +359,28 @@
 <script src="/shared/ace-index.js?v=3"></script>
 <script src="/shared/ace-plan-core.js?v=2"></script>
 <script src="/plan/plan-page.js?v=2"></script>
-<script src="/shared/ace-shell.js?v=7" defer></script>
+<script src="/shared/ace-portal.js?v=1"></script>
+<script>
+/* A coaching student from the ACE DAT Portal builds the week with their coach in the portal, not here. */
+(function () {
+  var c = window.AcePortal && window.AcePortal.current();
+  if (!c || c.role !== 'student') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var week = window.AcePortal.link('week'), left = window.AcePortal.daysToTest(c);
+  $('lede').textContent = 'Your week comes from your portal, built with ' + (c.coach || 'your coach') + '. Ace Labs is where you practice it: every answer saves to your record and misses come back in Repair.';
+  var card = document.createElement('section');
+  card.className = 'today'; card.id = 'portal-plan'; card.setAttribute('aria-labelledby', 'portal-plan-h');
+  var k = document.createElement('p'); k.className = 'k'; k.textContent = left != null && left >= 0 ? (left === 0 ? 'Test day' : left === 1 ? '1 day to test' : left + ' days to test') : 'Your plan';
+  var h = document.createElement('h2'); h.id = 'portal-plan-h'; h.textContent = 'Your plan is in your portal';
+  var p = document.createElement('p'); p.className = 'why'; p.textContent = 'Open this week there for today\'s tasks. When a task sends you to Ace Labs, it opens right here, already signed in.';
+  var a = document.createElement('a'); a.className = 'btn primary big'; a.href = week; a.textContent = 'Open this week in my portal';
+  card.appendChild(k); card.appendChild(h); card.appendChild(p); card.appendChild(a);
+  var main = $('main'), first = $('today');
+  main.insertBefore(card, first);
+  var b = $('builder'); if (b) b.hidden = true;
+  var cl = document.querySelector('.coach-line'); if (cl) cl.hidden = true;   // already coached: no coaching pitch
+})();
+</script>
+<script src="/shared/ace-shell.js?v=8" defer></script>
 </body>
 </html>

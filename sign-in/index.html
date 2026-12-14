@@ -72,7 +72,7 @@
     <button class="btn" id="new-link" type="button">Send a new link</button>
   </section>
 </main>
-<script src="/sign-in/ace-session.js?v=2"></script>
+<script src="/sign-in/ace-session.js?v=3"></script>
 <script>
 (function () {
   var S = window.AceSession, q = new URLSearchParams(location.search);
@@ -115,6 +115,12 @@
   var magic = S.takeMagicToken();
 
   S.status().then(function (st) {
+    // Portal mode (st.handoff): the gate is off, every page is open, but a student who comes in
+    // from the portal is still signed in, so Ace Labs knows their name, test date and plan.
+    if (st && st.enabled === false && st.handoff && token) {
+      S.exchange(token, st.portal).then(function () { go(); }, function () { go(); });   // the pages are open either way
+      return;
+    }
     if (!st || st.enabled === false) { go(); return; }          // the sign-in is switched off: every page is open
     accounts = !!st.accounts;
     links(st.portal);
@@ -124,7 +130,7 @@
       return;
     }
     if (token) {
-      S.exchange(token).then(function (r) { if (!r.ok) { show('s-err'); return; } afterSignIn(next); });
+      S.exchange(token, st.portal).then(function (r) { if (!r.ok) { show('s-err'); return; } afterSignIn(next); });
       return;
     }
     if (st.signedIn && st.cookie) { go(); return; }

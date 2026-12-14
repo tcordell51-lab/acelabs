@@ -16,7 +16,7 @@
 import { classify, entitled, effectiveEnt, isPagePath, pageKey, safeNext, unreleased, FREE_FORMS, FREE_ACCOUNT_PAGES, SAMPLE_FORMS, COACH_PREFIX, normalize } from './ace-access.mjs';
 import { sessionFromRequest, signInEnabled, accountsEnabled, STUDENT_ID } from './ace-token.mjs';
 
-export const SESSION_SCRIPT = '/sign-in/ace-session.js?v=2';
+export const SESSION_SCRIPT = '/sign-in/ace-session.js?v=3';
 export const SESSION_SCRIPT_TAG = `<script src="${SESSION_SCRIPT}" defer></script>`;
 
 export async function decide(request, env, { now } = {}) {
