@@ -26,7 +26,13 @@ import { sessionFromRequest, signInEnabled } from './ace-token.mjs';
 import { exclusionSet, isExcluded } from './ace-exclusions.mjs';
 
 export const STORE = 'ace-bank-review';
-export const BANKS = { bio: 'bio', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth' };
+export const BANKS = { bio: 'bio', gchem: 'gchem', ochem: 'ochem', qr: 'qr', rc: 'rc', 'ochem-depth': 'ochem-depth', 'full-lengths': 'full-lengths' };
+// The five Ace Labs full-length tests (FL1 to FL5): original items in bank-private/full-lengths.json (built by
+// scripts/bank/build-full-lengths.mjs from the private banks), ids and approvals in scripts/bank/full-lengths.json.
+// A test is served only when that manifest records Thomas's approval of every item's exact hash
+// (scripts/bank/apply-full-length-review.mjs writes it); a Blobs decision alone serves nothing.
+export const FL_BANK = 'full-lengths';
+export const FL_MANIFEST = 'scripts/bank/full-lengths.json';
 // Review-only batches of PUBLIC source items that are hidden from students until Thomas approves
 // them (the OChem depth batch, scripts/bank/ochem-depth.json). Committed, carried in the bundle,
 // never in the student pool or on a form: only the review reads them. An approval here serves
@@ -50,6 +56,7 @@ const cache = {};
 export function loadBank(bank, { dir } = {}) {
   const key = (dir || '') + '|' + bank;
   if (cache[key]) return cache[key];
+  if (bank === FL_BANK) return (cache[key] = loadFlFile({ dir }).items || []);
   const f = dir ? path.join(dir, bank + '.json') : findFile(DEPTH_BANKS[bank] || path.join('bank-private', bank + '.json'));
   const items = f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).items || [] : [];
   return (cache[key] = items);
@@ -59,7 +66,16 @@ export function loadPassages({ dir } = {}) {
   return f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
 }
 export function loadJson(rel) { const f = findFile(rel); return f ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
-export function bankOfId(id) { return { 'bio:': 'bio', 'gc:': 'gchem', 'oc:': 'ochem', 'qr:': 'qr', 'rc:': 'rc' }[String(id).slice(0, String(id).indexOf(':') + 1)] || null; }
+export function bankOfId(id) { return { 'bio:': 'bio', 'gc:': 'gchem', 'oc:': 'ochem', 'qr:': 'qr', 'rc:': 'rc', 'fl:': FL_BANK }[String(id).slice(0, String(id).indexOf(':') + 1)] || null; }
+/* The full-length bank file also carries its RC passages (and nothing else does). */
+const flCache = {};
+export function loadFlFile({ dir } = {}) {
+  const key = dir || '';
+  if (flCache[key]) return flCache[key];
+  const f = dir ? path.join(dir, FL_BANK + '.json') : findFile(path.join('bank-private', FL_BANK + '.json'));
+  return (flCache[key] = f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { items: [], passages: {} });
+}
+export function loadFlPassages(opts = {}) { return loadFlFile(opts).passages || {}; }
 /* ---- exclusions (scripts/bank/scope-exclusions.json, carried in the bundle) ----
    Out of DAT scope or defective: never served, approved or not. Fail closed: with the list
    missing, every caller below throws and the function answers 500, so nothing goes out unfiltered. */
@@ -170,5 +186,41 @@ export function formContent(form, opts) {
     mock.rc = { types: RC_TYPE_NAMES, passages: form.rc.passages.map((pid) => ({ id: pid, title: P[pid].title, paragraphs: P[pid].paragraphs.map((p) => [p]),
       questions: rc.filter((q) => q.passageId === pid && deliverable(q.id, opts)).map((q) => ({ id: q.id, type: q.topic, stem: q.stem, choices: q.choices, key: q.answer, why: q.why, traps: q.traps })) })) };
   } else if (form.rc && form.rc.section) mock.rc = { section: form.rc.section };
+  return mock;
+}
+
+/* ---- the full-length tests (FL1 to FL5) ----
+   Approval lives in the committed manifest (scripts/bank/full-lengths.json, written by
+   scripts/bank/apply-full-length-review.mjs): approved[id] = { h, by, at }. An approval counts only
+   while the built item still has that hash. The PAT form is one review item per test (its seed and the
+   engine fingerprint are hashed), so a change to the PAT engine also sends it back for review. */
+export function flManifest(opts) {
+  if (opts && opts.flManifest) return opts.flManifest;
+  if (opts && opts.dir) return { tests: [], approved: {} };   // a fixture bank: no committed manifest
+  return loadJson(FL_MANIFEST) || { tests: [], approved: {} };
+}
+export function flApproved(it, manifest) { const a = it && (manifest.approved || {})[it.id]; return !!(a && a.h && a.by && a.at && a.h === it.hash); }
+export function flFormItems(test, opts) {
+  const ids = [];
+  for (const sec of ['bio', 'gc', 'ochem', 'qr']) ids.push(...((test.sections || {})[sec] || []));
+  ids.push(...((test.rc && test.rc.questions) || []));
+  if (test.pat && test.pat.review) ids.push(test.pat.review);
+  return ids.filter((id) => deliverable(id, opts));
+}
+export function flFormStatus(test, manifest, opts) {
+  const ids = flFormItems(test, opts);
+  let ok = 0, missing = 0;
+  for (const id of ids) { const it = itemById(id, opts); if (!it) { missing++; continue; } if (flApproved(it, manifest)) ok++; }
+  const complete = ['bio', 'gc', 'ochem', 'qr'].every((s) => ((test.sections || {})[s] || []).length) && !!(test.rc && test.rc.passages && test.rc.passages.length) && !!test.pat;
+  const questions = ids.length - (test.pat && test.pat.review ? 1 : 0) + (test.pat ? 90 : 0);
+  return { id: test.id, name: test.name, fl: true, status: complete && !missing && ids.length && ok === ids.length ? 'ready' : 'awaiting review', approved: ok, needed: ids.length, questions, fix: 0, reject: 0, rcFallback: false };
+}
+export function flFormContent(test, opts) {
+  const sub = { bio: 'Biology', gc: 'Gen Chem', ochem: 'OChem', qr: 'QR' };
+  const mock = { id: test.id, name: test.name, src: 'ace-labs-full-length', sections: {}, pat: { seed: test.pat.seed }, rc: null };
+  for (const sec of ['bio', 'gc', 'ochem', 'qr']) mock.sections[sec] = ((test.sections || {})[sec] || []).filter((id) => deliverable(id, opts)).map((id) => formItem(itemById(id, opts), sub[sec]));
+  const P = loadFlPassages(opts), qs = ((test.rc && test.rc.questions) || []).map((id) => itemById(id, opts)).filter(Boolean);
+  mock.rc = { types: RC_TYPE_NAMES, passages: ((test.rc && test.rc.passages) || []).map((pid) => ({ id: pid, title: P[pid].title, paragraphs: P[pid].paragraphs.map((p) => [p]),
+    questions: qs.filter((q) => q.passageId === pid).map((q) => ({ id: q.id, type: q.rcType, stem: q.stem, choices: q.choices, key: q.answer, why: q.why, traps: q.traps })) })) };
   return mock;
 }
