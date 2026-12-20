@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predict It · Ace Labs</title>
+<meta name="description" content="Set the conditions, call what happens, then watch it play out. Biology labs for enzymes, the lac operon, electron transport, genetic crosses and mutations, each ending on what you need to know for the DAT.">
+<link rel="icon" type="image/svg+xml" href="/shared/ace-dat-mark.svg">
+<link rel="stylesheet" href="/shared/ace-ui.css?v=9">
+<style>
+:root{--forest:#1B3A2D;--gold:#E2C97A;--cream:#fbf9f4;--ink:#0d2018;--mut:#5b6b63;--line:#dfe8e2;--ok:#1f7a4d;--bad:#b4481f;--hot:#C8552B}
+*{box-sizing:border-box}
+.pd{line-height:1.5;color:var(--ink)}
+.pd-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto}
+.tabs{display:flex;gap:8px;padding:4px 0 0;overflow-x:auto}
+.tabs button{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;color:var(--forest);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest)}
+.pgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:26px;padding:22px 0 10px}
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:6px}
+.hero svg{width:96px;height:96px;flex:none}
+.eyebrow{font-size:12px;letter-spacing:2.5px;font-weight:800;color:#9a7b1f;text-transform:uppercase}
+.fmt{display:inline-block;margin-left:10px;background:#e9f4ee;color:var(--forest);border-radius:999px;padding:2px 10px;font-size:11px;letter-spacing:1px}
+h1{font-size:40px;line-height:1.1;margin:4px 0 0;color:var(--forest)}
+h2{font-size:21px;margin:22px 0 12px;color:var(--forest)}
+#scenario{font-size:17px;margin:8px 0 16px;max-width:62ch}
+.lab{background:linear-gradient(180deg,#f3f8f5,#edf5f0);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;grid-template-columns:.78fr 1.6fr;gap:16px;align-items:start}
+.ctl{display:grid;gap:12px}
+.cc{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 6px rgba(27,58,45,.08)}
+.cc label{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:8px;gap:8px}
+.pill{background:#eef3ef;border-radius:8px;padding:3px 9px;font-weight:800;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--forest)}
+.stage{background:#fff;border-radius:16px;padding:8px;box-shadow:0 2px 8px rgba(27,58,45,.1)}
+.stage svg,.cc svg{display:block;width:100%;height:auto}
+.stage.flash{animation:fl .45s ease}@keyframes fl{from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stage.flash{animation:none}}
+.below{padding:4px 6px 6px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.choice{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px 14px 14px 44px;font:inherit;cursor:pointer;position:relative;color:var(--ink)}
+.choice:before{content:"";position:absolute;left:14px;top:16px;width:18px;height:18px;border-radius:50%;border:2px solid #9fb0a7;background:#fff}
+.choice[aria-pressed=true]{border-color:var(--forest);box-shadow:0 0 0 3px rgba(27,58,45,.12)}
+.choice[aria-pressed=true]:before{border-color:var(--forest);background:radial-gradient(var(--forest) 45%,#fff 50%)}
+.choice b{display:block;font-size:17px}.choice small{color:var(--mut);font-size:13px}
+.choice.right{border-color:var(--ok);background:#eaf6ee}.choice.wrong{border-color:var(--bad);background:#fdf0ea}
+.btns{display:flex;gap:12px;margin:18px 0 6px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:700;cursor:pointer;background:var(--forest);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:#fff;color:var(--forest);border:1px solid var(--line)}
+.commit{border:2px dashed #cfd9d2;border-radius:18px;padding:26px 22px;text-align:center;color:var(--mut)}
+.commit b{display:block;color:var(--forest);font-size:18px;margin-bottom:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:16px}
+.verdict{font-size:22px;font-weight:800;margin:0 0 4px}.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+ol.steps{margin:10px 0 0;padding-left:20px}ol.steps li{margin-bottom:8px}
+.box{border-radius:12px;padding:12px 14px;margin-top:12px}
+.box .k{display:block;font-size:11px;letter-spacing:2px;font-weight:800;margin-bottom:4px}
+.hook{background:#fbf3d9}.hook .k{color:#8a6c14}.trap{background:#fdeee6}.trap .k{color:var(--bad)}.whynot{background:#f3f1ee}.whynot .k{color:var(--mut)}
+.ref .r{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ref .r:last-child{border:0}.ref small{display:block;color:var(--mut)}.ref .w{text-align:right;font-weight:700}
+.foot{padding:6px 0 20px;color:var(--mut);font-size:13px}
+@keyframes bob{50%{transform:translateY(-4px)}}.bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.drawin{stroke-dasharray:1;animation:draw .9s ease-out}
+@keyframes pop{from{transform:scale(.2);opacity:0}}.pop{transform-box:fill-box;transform-origin:center;animation:pop .4s cubic-bezier(.2,1.4,.4,1) backwards}
+.aa.rev{animation:pop .35s cubic-bezier(.2,1.4,.4,1) backwards}
+@media (prefers-reduced-motion:reduce){.bob,.pulse,.drawin,.pop,.aa.rev{animation:none}}
+/* need to know */
+.ntk{margin:6px 0 18px;border-radius:22px;padding:22px 24px 24px;background:linear-gradient(135deg,#fffaf0,#fbf1d3);border:1px solid #ecd9a0;box-shadow:0 8px 24px rgba(154,123,31,.14);position:relative;overflow:hidden;animation:fl .5s ease}
+.ntk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(180deg,#E2C97A,#b8902f)}
+.ntkh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+.ntkh b{font-size:26px;line-height:1.1;color:var(--forest);letter-spacing:.2px}
+.ntkh .tagk{background:var(--forest);color:var(--gold);font-size:12px;font-weight:800;letter-spacing:2px;border-radius:999px;padding:5px 12px}
+.ntkh .cnt{margin-left:auto;font-weight:800;color:#8a6c14;background:#fff;border:1px solid #ecd9a0;border-radius:999px;padding:5px 14px}
+.ntkh .cnt.done{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ntk p.sub{margin:2px 0 14px;color:#6b5a22}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile{position:relative;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:1.5px solid #ecd9a0;background:#fff;border-radius:18px;padding:16px 16px 16px 66px;min-height:128px;box-shadow:0 2px 6px rgba(154,123,31,.12);transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(154,123,31,.2)}
+.tile svg{position:absolute;left:12px;top:14px;width:44px;height:44px}
+.tile .qq{font-weight:700;font-size:16px}.tile .tap{display:block;margin-top:10px;font-size:12px;letter-spacing:1.5px;font-weight:800;color:#9a7b1f;text-transform:uppercase}
+.tile .an{display:none}.tile.open{background:linear-gradient(180deg,#f1faf4,#e3f3e9);border-color:#8cc7a5}
+.tile.open .tap{display:none}.tile.open .qq{font-weight:600;font-size:13px;color:var(--mut)}
+.tile.open .an{display:block;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.tile .an b{display:block;font-size:19px;line-height:1.25;color:var(--forest);margin-top:6px}.tile .an span{display:block;margin-top:4px;font-size:14px;color:#35594a}
+.likeh{margin:18px 0 10px;font-size:12px;letter-spacing:2px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.tile.like{border-color:var(--line);box-shadow:none;min-height:0;background:#fffdf7}
+.lvl{display:inline-block;margin-left:8px;border-radius:999px;padding:2px 10px;font-size:11px;letter-spacing:1px;font-weight:800}
+.lvl.need{background:var(--forest);color:var(--gold)}.lvl.like{background:#eef0ee;color:var(--mut)}
+@media (max-width:860px){.ntk{margin:6px 0 16px;padding:18px 14px 18px 20px}.tiles{grid-template-columns:1fr}.ntkh b{font-size:21px}.tile{min-height:0}.ntkh .cnt{margin-left:0}}
+/* meters */
+.meters{display:grid;gap:8px;padding:6px 4px 2px}
+.meter{display:grid;grid-template-columns:118px 1fr 62px;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.meter .tr{position:relative;height:14px;background:#eef3ef;border-radius:7px}
+.meter .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#2a5a47,#1B3A2D);transition:width .5s}
+.meter.ch .tr i{background:linear-gradient(90deg,#e07a4f,#C8552B)}
+.meter .tr u{position:absolute;top:-4px;bottom:-4px;width:3px;background:#0d2018;border-radius:2px}
+.meter em{font-style:normal;font-size:12px;color:var(--mut);text-align:right}
+.meter.ch em{color:var(--bad);font-weight:800}
+.note{font-size:12px;color:var(--mut);margin:4px 4px 0}
+/* tally */
+.tally{display:flex;flex-wrap:wrap;gap:8px;padding:6px 4px;justify-content:center}
+.tally span{display:inline-flex;align-items:center;gap:6px;background:#f3f7f4;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px}
+.tally svg{width:22px!important;height:22px!important}.tally .sw{display:inline-block;width:18px;height:6px;border-radius:3px}
+/* mRNA rows */
+.seqt{font-size:12px;letter-spacing:1.5px;font-weight:800;color:var(--mut);text-transform:uppercase;margin:8px 4px 6px}
+.seq{display:flex;flex-wrap:wrap;gap:6px 5px;padding:0 4px 6px}
+.cod{display:grid;gap:5px;justify-items:center}
+.cod .b{display:flex;background:linear-gradient(180deg,#f4faf6,#e6f1ea);border:1px solid #b9cdc1;border-radius:8px;padding:5px 5px;box-shadow:0 1px 2px rgba(27,58,45,.1)}
+.cod .b span{font:700 17px/1.1 ui-monospace,Menlo,Consolas,monospace;width:14px;text-align:center;border-radius:3px}
+.cod .b span.hi{background:#F2A65A;color:#3b1d00}
+.cod .b span.gap{width:4px;background:#C8552B;margin:0 1px}
+.cod.dim{opacity:.35}.cod.part .b{border-style:dashed;background:#f6f6f6}
+.aa{min-width:50px;text-align:center;border-radius:999px;padding:3px 0;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(180deg,#2c9163,#1f7a4d)}
+.aa.ch{background:linear-gradient(180deg,#dd6c40,#C8552B)}.aa.stop{background:#0d2018}.aa.q{background:#e4e9e5;color:#7c8a82}.aa.none{visibility:hidden}
+.runon{font-size:13px;color:var(--bad);font-weight:700;margin:0 4px 6px}
+details.ct{margin:8px 4px 4px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fafcfb}
+details.ct summary{font-weight:800;cursor:pointer;color:var(--forest)}
+.ctg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ctg div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:600 12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.ctg div i{font-style:normal;font-family:system-ui,sans-serif;color:var(--mut)}
+.ctg div b.s{color:#fff;background:#0d2018;border-radius:4px;padding:0 3px;font-family:system-ui,sans-serif;font-size:10px;white-space:nowrap}
+[hidden]{display:none!important}
+@media (max-width:860px){
+ .pgrid{grid-template-columns:1fr;padding:16px 0 6px;gap:16px}
+.lab{grid-template-columns:1fr;padding:8px;gap:10px}h1{font-size:28px}
+ .hero svg{width:64px;height:64px}.hero{gap:12px}
+ .stage{order:-1;padding:4px}.lab.cf .stage{order:0}
+ .meter{grid-template-columns:100px 1fr 56px;font-size:13px}
+ .cod .b span{font-size:16px;width:13px}.aa{min-width:46px;font-size:12px}
+ .ctg div{font-size:11px;padding:4px}
+}
+</style>
+</head>
+<body class="aui">
+<main class="aui-wrap" id="main">
+<div class="wrap pd">
+<a class="pd-back" href="/see/">&larr; All whiteboards</a>
+<nav class="tabs" id="tabs" aria-label="Examples"></nav>
+<div class="pgrid">
+<section>
+  <div class="hero"><svg id="icon" viewBox="0 0 100 100" aria-hidden="true"></svg><div><div class="eyebrow"><span id="area"></span><span class="fmt" id="fmt"></span><span class="lvl" id="lvl"></span></div><h1 id="title"></h1></div></div>
+  <p id="scenario"></p>
+  <div class="lab" id="lab">
+    <div class="ctl" id="ctl"></div>
+    <div class="stage" id="stage"><svg id="svg" viewBox="0 0 420 300" role="img" aria-label="Diagram drawn from the settings"></svg><div class="below" id="below"></div></div>
+  </div>
+  <h2 id="q"></h2>
+  <div class="choices" id="choices"></div>
+  <div class="btns"><button class="btn" id="check" disabled>Check prediction</button><button class="btn ghost" id="next">New scenario</button></div>
+</section>
+<aside>
+  <div class="commit" id="commit"><b>Commit first</b>Pick what you think happens. The explanation, the memory hook and the trap open when you check.</div>
+  <div id="result" hidden>
+    <div class="card"><p class="verdict" id="verdict"></p><div id="lead"></div><ol class="steps" id="steps"></ol><div class="box whynot" id="whynot" hidden></div></div>
+    <div class="card"><b style="font-size:18px;color:var(--forest)">Why it works</b><div id="take" style="margin-top:6px"></div>
+      <div class="box hook"><span class="k">REMEMBER IT</span><span id="hook"></span></div>
+      <div class="box trap"><span class="k">DAT TRAP</span><span id="trap"></span></div></div>
+    <div class="card ref"><b style="font-size:18px;color:var(--forest)">Quick reference</b><div id="ref"></div></div>
+  </div>
+</aside>
+</div>
+<section class="ntk" id="ntk" hidden><div class="ntkh"><span class="tagk">DAT</span><b>Need to know</b><span class="cnt" id="ntkc"></span></div><p class="sub">If you only keep three things from this card, keep these. Answer each one in your head, then tap to check.</p><div class="tiles" id="tiles"></div><div id="likewrap"><div class="likeh">Like to know (goes a step further)</div><div class="tiles" id="like"></div></div></section>
+<div class="foot" id="foot"></div>
+</div>
+</main>
+<script src="/shared/ace-record.js?v=7"></script>
+<script src="/shared/ace-ui.js?v=8" defer></script>
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)},UID=0;
+function el(n,a,p,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
+function T(p,x,y,s,a){a=a||{};var o={x:x,y:y,'font-size':a.size||13,'text-anchor':a.anchor||'middle',fill:a.fill||'#0d2018','font-weight':a.w||700};if(a.mono)o['font-family']='ui-monospace,Menlo,Consolas,monospace';if(a.op!=null)o.opacity=a.op;return el('text',o,p,s)}
+function root(s){while(s.ownerSVGElement)s=s.ownerSVGElement;return s}
+function G(s,c1,c2,lin){s=root(s);s._g=s._g||{};var k=c1+c2+(lin||'');if(!s._g[k]){var d=s._d||(s._d=el('defs',{},s)),id='g'+(UID++);var g=el(lin?'linearGradient':'radialGradient',lin?{id:id,x1:0,y1:0,x2:0,y2:1}:{id:id,cx:'35%',cy:'28%',r:'85%'},d);el('stop',{offset:0,'stop-color':c1},g);el('stop',{offset:1,'stop-color':c2},g);s._g[k]='url(#'+id+')'}return s._g[k]}
+function SH(s){s=root(s);if(!s._sh){var d=s._d||(s._d=el('defs',{},s)),id='f'+(UID++);var f=el('filter',{id:id,x:'-30%',y:'-30%',width:'160%',height:'180%'},d);el('feDropShadow',{dx:0,dy:2.5,stdDeviation:2.4,'flood-color':'#1b3a2d','flood-opacity':.3},f);s._sh='url(#'+id+')'}return s._sh}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);s._g=null;s._d=null;s._sh=null}
+function ball(s,x,y,r,c1,c2,noSh){var g=el('g',noSh?{}:{filter:SH(s)},s);el('circle',{cx:x,cy:y,r:r,fill:G(s,c1,c2)},g);el('ellipse',{cx:x-r*.32,cy:y-r*.4,rx:r*.3,ry:r*.17,fill:'#fff',opacity:.55,transform:'rotate(-25 '+(x-r*.32)+' '+(y-r*.4)+')'},s);return g}
+function box(s,x,y,w,h,rx,c1,c2,noSh){var g=el('g',noSh?{}:{filter:SH(s)},s);el('rect',{x:x,y:y,width:w,height:h,rx:rx,fill:G(s,c1,c2,1)},g);el('rect',{x:x+3,y:y+2.5,width:w-6,height:Math.min(h*.3,7),rx:Math.min(rx,3.5),fill:'#fff',opacity:.28},s);return g}
+function egg(s,x,y,rx,ry,c1,c2){var g=el('g',{filter:SH(s)},s);el('ellipse',{cx:x,cy:y,rx:rx,ry:ry,fill:G(s,c1,c2)},g);el('ellipse',{cx:x-rx*.3,cy:y-ry*.45,rx:rx*.35,ry:ry*.2,fill:'#fff',opacity:.4},s);return g}
+function tag(s,x,y,t,fill,col,size){size=size||11;var w=t.length*size*.6+16;el('rect',{x:x-w/2,y:y-size*.95,width:w,height:size*1.7,rx:size*.85,fill:fill||'#fff',opacity:.95,stroke:'#dfe8e2'},s);T(s,x,y+size*.22,t,{size:size,fill:col||'#0d2018'})}
+function arrow(p,x1,y1,x2,y2,c,w,op){var g=el('g',{opacity:op==null?1:op},p);el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,'stroke-width':w||3,'stroke-linecap':'round'},g);var an=Math.atan2(y2-y1,x2-x1),s=(w||3)*2.4;el('path',{d:'M'+(x2+s*.6*Math.cos(an))+','+(y2+s*.6*Math.sin(an))+' L'+(x2-s*Math.cos(an-.6))+','+(y2-s*Math.sin(an-.6))+' L'+(x2-s*Math.cos(an+.6))+','+(y2-s*Math.sin(an+.6))+'Z',fill:c},g);return g}
+function cross(p,x,y,r){el('circle',{cx:x,cy:y,r:r+7,fill:'#fff',opacity:.9,stroke:'#b4481f','stroke-width':2},p);el('line',{x1:x-r,y1:y-r,x2:x+r,y2:y+r,stroke:'#b4481f','stroke-width':5,'stroke-linecap':'round'},p);el('line',{x1:x-r,y1:y+r,x2:x+r,y2:y-r,stroke:'#b4481f','stroke-width':5,'stroke-linecap':'round'},p)}
+function seed(s){return function(){s=(s*16807)%2147483647;return (s-1)/2147483646}}
+function frac(a,b){return '<span style="display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.15;margin:0 3px"><span style="border-bottom:1.5px solid currentColor;padding:0 4px">'+a+'</span><span style="padding:0 4px">'+b+'</span></span>'}
+function halo(s){el('circle',{cx:50,cy:50,r:47,fill:G(s,'#f4faf6','#dcebe2'),stroke:'#cfe2d6','stroke-width':2},s)}
+var CARDS=[];
+/* ================= 1. Enzyme inhibition (graph shift) ================= */
+(function(){
+var V=100,K=2;
+function calc(st){var f=1+st.amt;return st.type==='comp'?{V:V,K:K*f}:st.type==='non'?{V:V/f,K:K}:{V:V*(1+st.amt*.15),K:K}}
+var WHAT={comp:'a <b>competitive inhibitor</b>',non:'a <b>noncompetitive inhibitor</b>',enz:'<b>more enzyme</b>'};
+function r1(x){return Math.round(x*10)/10}
+function enzyme(s,x,y,sc,st,mini){
+  var g=el('g',{filter:SH(s)},s);el('ellipse',{cx:x,cy:y,rx:46*sc,ry:40*sc,fill:G(s,'#bfe6d4','#5fae93')},g);
+  el('circle',{cx:x,cy:y-34*sc,r:15*sc,fill:'#fff'},s);el('path',{d:'M'+(x-15*sc)+','+(y-34*sc)+' a'+15*sc+','+15*sc+' 0 0,0 '+30*sc+',0',fill:'none',stroke:'#3f8a72','stroke-width':2},s);
+  el('ellipse',{cx:x-18*sc,cy:y-8*sc,rx:14*sc,ry:7*sc,fill:'#fff',opacity:.3,transform:'rotate(-30 '+(x-18*sc)+' '+(y-8*sc)+')'},s);
+  if(mini){ball(s,x,y-34*sc,11*sc,'#f7dc7a','#d9a521');return}
+  if(st.type==='comp'){ball(s,x,y-34*sc,12*sc,'#f08a62','#b9431c');ball(s,x+50*sc,y-52*sc,12*sc,'#f7dc7a','#d9a521');
+    el('path',{d:'M'+(x+40*sc)+','+(y-40*sc)+' q-8,6 -18,4',fill:'none',stroke:'#8a6c14','stroke-width':2,'stroke-dasharray':'3 3'},s)}
+  else{ball(s,x,y-34*sc,12*sc,'#f7dc7a','#d9a521');box(s,x+34*sc,y+8*sc,24*sc,24*sc,6,'#f08a62','#b9431c')}
+}
+CARDS.push({slug:'enzyme',tab:'Enzyme inhibition',area:'Cell and molecular biology',fmt:'Graph shift',title:'Predict the Inhibitor',
+icon:function(s){halo(s);enzyme(s,48,58,.72,null,true)},
+state:{type:'comp',amt:1.5},
+controls:[{id:'type',label:'What you add',type:'seg',opts:[['comp','Competitive inhibitor'],['non','Noncompetitive inhibitor'],['enz','More enzyme']]},
+          {id:'amt',label:'Amount added',type:'range',min:.5,max:3,step:.5,fmt:function(v){return v<=1?'Low':v<=2?'Medium':'High'}},
+          {type:'svg',label:'What it does',vb:'0 0 230 132',draw:function(s,st){
+            if(st.type==='enz'){enzyme(s,40,66,.6,null,true);enzyme(s,100,74,.6,null,true);tag(s,84,121,'more copies at work','#eaf6ee','#1f7a4d',13)}
+            else{enzyme(s,62,70,1,st);tag(s,84,121,st.type==='comp'?'in the active site':'on another site','#fdeee6','#b4481f',13)}
+            [['#f08a62','#b9431c','inhibitor'],['#f7dc7a','#d9a521','substrate'],['#bfe6d4','#5fae93','enzyme']].slice(st.type==='enz'?1:0).forEach(function(l,i){ball(s,146,28+i*27,8,l[0],l[1],true);T(s,160,33+i*27,l[2],{anchor:'start',size:14})});
+          }}],
+scenario:function(st){return 'An enzyme has a top speed (V<sub>max</sub>) of 100 units and reaches half of that at 2 mM substrate (its K<sub>m</sub>). You add '+WHAT[st.type]+'. Predict the new curve.'},
+q:'Your prediction: what happens to the curve?',
+choices:function(){return [['A','Same V<sub>max</sub>, higher K<sub>m</sub>','Same top speed, but it takes more substrate'],['B','Lower V<sub>max</sub>, same K<sub>m</sub>','The top speed drops'],['C','Lower V<sub>max</sub>, higher K<sub>m</sub>','Both get worse'],['D','Higher V<sub>max</sub>, same K<sub>m</sub>','The top speed rises']]},
+answer:function(st){return {comp:'A',non:'B',enz:'D'}[st.type]},
+random:function(st){var o=st.type;do{st.type=['comp','non','enz'][Math.floor(Math.random()*3)]}while(st.type===o);st.amt=[.5,1,1.5,2,2.5,3][Math.floor(Math.random()*6)]},
+draw:function(s,st,checked){
+  var x0=60,y0=246,x1=404,y1=26,SX=function(S){return x0+S/50*(x1-x0)},SY=function(v){return y0-v/165*(y0-y1)};
+  el('rect',{x:x0,y:y1,width:x1-x0,height:y0-y1,rx:6,fill:G(s,'#fbfdfc','#f1f7f3',1)},s);
+  [0,25,50,75,100,125,150].forEach(function(v){el('line',{x1:x0,y1:SY(v),x2:x1,y2:SY(v),stroke:'#e2ebe5'},s);if(v%50===0)T(s,x0-8,SY(v)+4,v,{size:12,w:600,anchor:'end'})});
+  [0,10,20,30,40,50].forEach(function(v){T(s,SX(v),y0+17,v,{size:12,w:600})});
+  el('line',{x1:x0,y1:y0,x2:x1,y2:y0,stroke:'#0d2018','stroke-width':2},s);el('line',{x1:x0,y1:y0,x2:x0,y2:y1,stroke:'#0d2018','stroke-width':2},s);
+  T(s,(x0+x1)/2,y0+38,'Substrate concentration (mM)',{size:13});var yl=T(s,16,(y0+y1)/2,'Reaction speed',{size:13});yl.setAttribute('transform','rotate(-90 16 '+((y0+y1)/2)+')');
+  function curve(Vm,Km,c,c2,anim){var d='';for(var S=0;S<=50;S+=.5){d+=(S?' L':'M')+SX(S).toFixed(1)+','+SY(Vm*S/(Km+S)).toFixed(1)}
+    el('path',{d:d+' L'+x1+','+y0+' L'+x0+','+y0+'Z',fill:c,opacity:.07},s);
+    el('line',{x1:x0,y1:SY(Vm),x2:x1,y2:SY(Vm),stroke:c,'stroke-width':1.6,'stroke-dasharray':'6 5'},s);
+    el('line',{x1:SX(Km),y1:SY(Vm/2),x2:SX(Km),y2:y0,stroke:c,'stroke-width':1.6,'stroke-dasharray':'3 4'},s);
+    var cp=el('path',{d:d,fill:'none',stroke:c,'stroke-width':4.5,'stroke-linecap':'round',filter:SH(s)},s);if(anim){cp.setAttribute('pathLength',1);cp.setAttribute('class','drawin')}ball(s,SX(Km),SY(Vm/2),6.5,c2,c,true)}
+  curve(V,K,'#1B3A2D','#5c9c84');
+  var n=calc(st);if(checked)curve(n.V,n.K,'#C8552B','#f3a07e',true);
+  if(!checked)tag(s,(x0+x1)/2+40,SY(40),'Where does the new curve go','#fff','#5b6b63',12);
+},
+below:function(st,checked){var n=calc(st);return '<div class="tally"><span><i class="sw" style="background:#1B3A2D"></i><b>Before: V<sub>max</sub> 100, K<sub>m</sub> 2</b></span><span style="color:'+(checked?'#b4481f':'#5b6b63')+'"><i class="sw" style="background:'+(checked?'#C8552B':'#c7d3cc')+'"></i><b>After: '+(checked?'V<sub>max</sub> '+r1(n.V)+', K<sub>m</sub> '+r1(n.K):'your call')+'</b></span></div>'},
+explain:function(st,pick){var n=calc(st),t=st.type;return {
+ lead:{comp:'A competitive inhibitor fights the substrate for the active site.',non:'A noncompetitive inhibitor binds away from the active site, so substrate cannot push it off.',enz:'More enzyme means more active sites working at the same time.'}[t],
+ steps:{comp:['The inhibitor sits in the active site, so some enzyme is busy with the wrong molecule.','Add enough substrate and the substrate wins the spot. The enzyme still reaches its top speed: V<sub>max</sub> stays 100.','It now takes more substrate to get halfway there: K<sub>m</sub> rises from 2 to '+r1(n.K)+' mM.'],
+        non:['The inhibitor binds somewhere else on the enzyme and switches that enzyme off.','More substrate does not help, because the two are not competing. Fewer enzymes work, so V<sub>max</sub> falls from 100 to '+r1(n.V)+'.','The enzymes still working bind substrate as well as before: K<sub>m</sub> stays 2 mM.'],
+        enz:['Each enzyme molecule works exactly as fast as before, but there are more of them.','With plenty of substrate, total speed scales with the amount of enzyme: V<sub>max</sub> rises from 100 to '+r1(n.V)+'.','Each enzyme binds substrate just as tightly as before, so K<sub>m</sub> stays 2 mM.']}[t],
+ whynot:{comp:'Only K<sub>m</sub> moves here. Substrate and inhibitor want the same site, so enough substrate still reaches the full top speed.',non:'Only V<sub>max</sub> moves here. Substrate cannot push this inhibitor off, so some enzymes stay switched off however much substrate you add.',enz:'Nothing is being blocked here. More enzyme raises the ceiling and leaves binding alone.'}[t]}},
+need:function(){return [['Competitive inhibitor: where does it bind, and what moves?','Active site. K<sub>m</sub> up, V<sub>max</sub> same.','Enough substrate beats it.'],['Noncompetitive inhibitor: where does it bind, and what moves?','Another site. V<sub>max</sub> down, K<sub>m</sub> same.','Extra substrate does not help.'],['What does an enzyme change about a reaction?','It lowers the activation energy.','It does not change the energy released or absorbed (\u0394G).']]},
+like:function(){return [['What does K<sub>m</sub> actually measure?','The substrate needed to reach half of V<sub>max</sub>.','A lower K<sub>m</sub> means the enzyme grabs substrate more tightly.']]},
+take:'V<sub>max</sub> depends on how many enzymes are working. K<sub>m</sub> depends on how well each one grabs substrate. Ask which of the two the change touches.',
+hook:'Competitive: they Compete, K<sub>m</sub> Climbs. Noncompetitive: No way to win, V<sub>max</sub> drops.',
+trap:'A higher K<sub>m</sub> does not mean a faster enzyme. Higher K<sub>m</sub> means it needs more substrate to reach half speed.',
+ref:[['Competitive inhibitor','binds the active site','V<sub>max</sub> same, K<sub>m</sub> up'],['Noncompetitive inhibitor','binds another site','V<sub>max</sub> down, K<sub>m</sub> same'],['More enzyme','more active sites','V<sub>max</sub> up, K<sub>m</sub> same'],['K<sub>m</sub>','substrate needed for half of V<sub>max</sub>','lower = tighter binding']],
+foot:'Both curves are plotted from the Michaelis-Menten equation using the settings on screen.'});
+})();
+
+/* ================= 2. lac operon (predict lab) ================= */
+(function(){
+function rep(s,x,y,withLac,broken){box(s,x-30,y-16,60,32,9,broken?'#d9b3a3':'#ee8a63',broken?'#9a6a57':'#b9431c');T(s,x,y+4,'repressor',{size:11,fill:'#fff'});if(broken){el('circle',{cx:x-28,cy:y-14,r:8,fill:'#fff',stroke:'#b4481f','stroke-width':2},s);el('path',{d:'M'+(x-31.5)+','+(y-17.5)+' l7,7 M'+(x-24.5)+','+(y-17.5)+' l-7,7',stroke:'#b4481f','stroke-width':2.5,'stroke-linecap':'round'},s)}if(withLac)ball(s,x+31,y-15,8,'#b79cf0','#6a47c2',true)}
+function cap(s,x,y,on){egg(s,x,y,25,16,'#e6c66a','#a57f1f');T(s,x,y+4,'CAP',{size:12,fill:'#fff'});if(on)ball(s,x-23,y-14,7,'#8fd0f5','#2f7fd1',true)}
+function pol(s,x,y,op){var g=el('g',{opacity:op||1},s);egg(g,x,y,50,18,'#3d7560','#122a20');T(g,x,y+4,'RNA polymerase',{size:11,fill:'#fff'})}
+function dna(s){
+  el('rect',{x:18,y:197,width:388,height:10,rx:5,fill:G(s,'#dfe7e2','#b7c6bd',1)},s);
+  [[36,92,'#f1dc94','#cfa935','CAP site'],[92,172,'#bfe6d4','#5fae93','promoter'],[172,218,'#f8c48e','#e2853a','operator'],[228,292,'#b9d6f1','#5f9bd0','lacZ'],[294,348,'#b9d6f1','#5f9bd0','lacY'],[350,398,'#b9d6f1','#5f9bd0','lacA']].forEach(function(g){box(s,g[0],189,g[1]-g[0]-2,26,6,g[2],g[3]);T(s,(g[0]+g[1])/2,234,g[4],{size:11.5})});
+}
+CARDS.push({slug:'lac',tab:'lac operon',area:'Genetics',fmt:'Predict lab',title:'Predict the lac Operon',
+icon:function(s){halo(s);el('rect',{x:16,y:58,width:68,height:8,rx:4,fill:'#b7c6bd'},s);box(s,20,52,20,20,5,'#bfe6d4','#5fae93');box(s,42,52,16,20,5,'#f8c48e','#e2853a');box(s,60,52,22,20,5,'#b9d6f1','#5f9bd0');box(s,38,28,24,20,6,'#ee8a63','#b9431c')},
+state:{lac:1,glu:0,mut:'none'},
+controls:[{id:'lac',label:'Lactose',type:'seg',opts:[[1,'Present'],[0,'Absent']]},{id:'glu',label:'Glucose',type:'seg',opts:[[1,'Present'],[0,'Absent']]},{id:'mut',label:'Strain',type:'seg',opts:[['none','Normal'],['rep','Broken repressor']]}],
+scenario:function(st){return 'E. coli is growing with lactose <b>'+(st.lac?'present':'absent')+'</b> and glucose <b>'+(st.glu?'present':'absent')+'</b>.'+(st.mut==='rep'?' This strain has a <b>mutant repressor that cannot bind the operator</b>.':'')+' Predict how strongly the lac operon is transcribed.'},
+q:'Your prediction: how much lac mRNA is made?',
+choices:function(){return [['off','Off','No lac mRNA'],['low','Low','A trickle of mRNA'],['high','High','Lots of mRNA']]},
+answer:function(st){return !(st.lac||st.mut==='rep')?'off':st.glu?'low':'high'},
+random:function(st){var o=st.lac*2+st.glu+(st.mut==='rep'?4:0),n;do{n=Math.floor(Math.random()*8)}while(n===o);st.lac=(n>>1)&1;st.glu=n&1;st.mut=n&4?'rep':'none'},
+draw:function(s,st,checked){
+  el('rect',{x:12,y:10,width:156,height:64,rx:12,fill:'#f6f9f7',stroke:'#dfe8e2'},s);
+  T(s,24,30,'lactose',{anchor:'start',size:12});T(s,24,58,'glucose',{anchor:'start',size:12});
+  if(st.lac)[96,120,144].forEach(function(x){ball(s,x,26,8,'#b79cf0','#6a47c2',true)});else T(s,120,30,'none',{size:12,fill:'#9aa8a0'});
+  if(st.glu)[96,120,144].forEach(function(x){ball(s,x,54,8,'#f7dc7a','#d9a521',true)});else T(s,120,58,'none',{size:12,fill:'#9aa8a0'});
+  dna(s);
+  if(!checked){el('rect',{x:180,y:10,width:228,height:64,rx:12,fill:'none',stroke:'#c7d3cc','stroke-dasharray':'5 5'},s);
+    cap(s,210,42,false);pol(s,290,42);rep(s,374,42,false,st.mut==='rep');tag(s,210,120,'Where does each protein end up','#fff','#5b6b63',12)}
+  else{
+    var bro=st.mut==='rep',free=st.lac||bro;
+    if(bro){rep(s,352,34,st.lac,true);tag(s,300,72,'mutant: cannot bind the operator','#fdeee6','#b4481f',11.5)}
+    else if(st.lac){rep(s,352,34,true);tag(s,296,72,'pulled off by the lactose signal','#fdeee6','#b4481f',11.5)}else rep(s,194,172,false);
+    if(!st.glu){cap(s,64,172,true);tag(s,76,140,'cAMP high: CAP on','#fbf3d9','#8a6c14',11.5)}else{cap(s,214,34,false);tag(s,104,100,'no cAMP: CAP stays off','#fbf3d9','#8a6c14',11.5);el('path',{d:'M150,88 L190,52',stroke:'#c9b262','stroke-width':1.5,'stroke-dasharray':'3 3'},s)}
+    if(free){pol(s,134,170);var n=st.glu?1:3;for(var i=0;i<n;i++){var y=166-i*16,d='M232,'+y;for(var x=232;x<392;x+=16)d+=' q4,-8 8,0 t8,0';el('path',{d:d,fill:'none',stroke:'#2f7fd1','stroke-width':3.5,opacity:st.glu?.6:1,'stroke-linecap':'round',pathLength:1,'class':'drawin',style:'animation-delay:'+(i*.15)+'s'},s)}tag(s,312,st.glu?140:108,'lac mRNA','#eaf3fc','#1d4f86',12)}
+    else{pol(s,196,110,.5);tag(s,300,142,'blocked by the repressor','#fdeee6','#b4481f',11.5)}
+    var a=!free?0:st.glu?1:2;T(s,56,274,'Transcription',{size:13,anchor:'start'});['Off','Low','High'].forEach(function(l,i){el('rect',{x:166+i*80,y:256,width:72,height:28,rx:14,fill:i===a?'#1B3A2D':'#eef3ef'},s);T(s,202+i*80,275,l,{size:13,fill:i===a?'#fff':'#5b6b63'})})}
+},
+explain:function(st,pick){var bro=st.mut==='rep',free=st.lac||bro,a=!free?'off':st.glu?'low':'high';return {
+ lead:'Two switches control this operon. First ask whether the repressor is on the operator, then check glucose.',
+ steps:[bro?'The repressor is broken and cannot sit on the operator, so the operon is never switched off. Lactose no longer matters.':st.lac?'Lactose is present. Its signal (allolactose) binds the repressor and pulls it off the operator, so RNA polymerase can move.':'Lactose is absent. The repressor stays on the operator and blocks RNA polymerase. Nothing else matters.',
+        !free?'Glucose only sets how strong transcription is once the repressor is gone, so it cannot rescue this case.':st.glu?'Glucose is present, so cAMP is low and CAP does not bind. Polymerase gets no boost.':'Glucose is absent, so cAMP rises. CAP with cAMP binds next to the promoter and helps polymerase bind.',
+        'Result: transcription is <b>'+a+'</b>.'],
+ whynot:{off:'The repressor is sitting on the operator, so nothing is made, whatever glucose does.',low:'The operator is free, so some mRNA is made. But glucose is present, so CAP gives no boost and it stays low.',high:'The operator is free and glucose is absent, so CAP gives the full boost.'}[a]}},
+level:function(st){return st.mut==='rep'?'like':'need'},
+need:function(){return [['What sits on the operator and blocks the lac operon?','The repressor.','Lactose, as allolactose, pulls it off.'],['What does low glucose do to the lac operon?','It raises cAMP, so CAP binds and boosts transcription.','CAP is the volume knob.'],['When is the lac operon fully on?','Lactose present and glucose absent.','Lactose and glucose together only gives a low level.']]},
+like:function(){return [['How is the trp operon different from lac?','trp is repressible: tryptophan switches it off.','lac is inducible: lactose switches it on.']]},
+take:'The repressor is the on and off switch, and it answers to lactose. CAP is the volume knob, and it answers to glucose.',
+hook:function(st){return st.mut==='rep'?'No working repressor means no off switch. Glucose still decides between low and high.':'In a normal cell, lac is fully on only when lactose is in and glucose is out.'},
+trap:function(st){return st.mut==='rep'?'A broken repressor does not mean high. Without CAP the operon only reaches low, so glucose still matters.':'Lactose present does not mean high. If glucose is also there, the cell uses glucose first and the operon stays low.'},
+ref:[['Lactose absent','repressor on the operator','Off'],['Lactose and glucose present','repressor off, CAP off','Low'],['Lactose present, glucose absent','repressor off, CAP on','High'],['Broken repressor','operator is always free','Low or high, never off']],
+foot:'The proteins are placed from the two switches on screen, so the picture always matches the answer.'});
+})();
+
+/* ================= 3. Electron transport (pathway knockout) ================= */
+(function(){
+var BASE=[50,60,60,30],VAL={cyan:[2,8,5,10],noo2:[0,8,5,10],dnp:[92,10,12,90],oligo:[12,96,5,12],adp:[86,45,92,50]},LAB=['Oxygen use','Proton gradient','ATP made','Heat'];
+var NP={base:16,cyan:4,noo2:4,dnp:5,oligo:30,adp:12},ANS={cyan:'stop',noo2:'stop',dnp:'race',oligo:'jam',adp:'work'};
+var SC={cyan:'Cyanide blocks complex IV, the last stop of the electron transport chain.',noo2:'The cell runs out of oxygen, so nothing is left to accept electrons at the end of the chain.',dnp:'DNP makes the inner membrane leaky to protons, so they slip back without passing through ATP synthase.',oligo:'Oligomycin plugs ATP synthase, so protons cannot flow back through it.',adp:'A muscle cell starts working hard and burns ATP fast, so ADP piles up and ATP synthase has plenty to work with.'};
+CARDS.push({slug:'etc',tab:'Electron transport',area:'Cell and molecular biology',fmt:'Pathway knockout',title:'Break the Mitochondrion',
+icon:function(s){halo(s);el('rect',{x:10,y:46,width:80,height:18,rx:6,fill:G(s,'#f1e3b8','#d9c078',1)},s);box(s,22,38,18,34,6,'#a9dcc9','#4f9c80');box(s,60,38,16,34,6,'#e6c66a','#a57f1f');[30,50,70,42].forEach(function(x,i){ball(s,x,24-(i%2)*6,5,'#f7a078','#d24f1f',true)})},
+state:{p:'dnp'},
+controls:[{id:'p',label:'What changes',type:'seg',opts:[['cyan','Cyanide'],['noo2','No oxygen'],['dnp','DNP (uncoupler)'],['oligo','Oligomycin'],['adp','Hard exercise']]}],
+scenario:function(st){return SC[st.p]+' Predict what happens to oxygen use and ATP.'},
+q:'Your prediction: what does the chain do?',
+choices:function(){return [['stop','The chain stops','O<sub>2</sub> use stops, ATP falls, gradient runs down'],['race','The chain races for nothing','O<sub>2</sub> use rises, ATP falls'],['jam','The chain backs up','O<sub>2</sub> use falls, ATP falls, gradient piles up'],['work','The chain speeds up and delivers','O<sub>2</sub> use rises, ATP rises']]},
+answer:function(st){return ANS[st.p]},
+random:function(st){var k=Object.keys(ANS),o=st.p;do{st.p=k[Math.floor(Math.random()*k.length)]}while(st.p===o)},
+draw:function(s,st,checked){
+  var m=checked?st.p:'base',dead=m==='cyan'||m==='noo2';
+  el('rect',{x:8,y:8,width:404,height:150,rx:14,fill:G(s,'#fff8f2','#fdeee2',1)},s);el('rect',{x:8,y:190,width:404,height:102,rx:14,fill:G(s,'#f2faf6','#e3f3ea',1)},s);
+  el('rect',{x:8,y:148,width:404,height:52,fill:G(s,'#f4e7bf','#dcc37e',1)},s);
+  for(var x=14;x<410;x+=10){el('circle',{cx:x,cy:153,r:3.6,fill:'#c9a94f'},s);el('circle',{cx:x,cy:195,r:3.6,fill:'#c9a94f'},s)}
+  T(s,20,28,'Intermembrane space',{anchor:'start',size:12,fill:'#8a5a3a'});T(s,20,282,'Matrix',{anchor:'start',size:12,fill:'#3f7f6c'});
+  var r=seed(9);for(var i=0;i<30;i++){var px=34+r()*352,py=44+r()*86;if(i<NP[m]){var pg=ball(s,px,py,6,'#f7a078','#d24f1f',true);pg.setAttribute('class','bob');pg.setAttribute('style','animation-delay:-'+(r()*2.6).toFixed(2)+'s')}}
+  ball(s,372,24,6,'#f7a078','#d24f1f',true);T(s,382,29,'H+',{anchor:'start',size:13});
+  el('path',{d:'M66,174 L246,174',stroke:'#2f7fd1','stroke-width':3.5,'stroke-dasharray':'7 6',fill:'none',opacity:dead?.25:m==='oligo'?.4:1},s);
+  [[40,'I'],[130,'III'],[220,'IV']].forEach(function(c){box(s,c[0],136,52,76,12,'#a9dcc9','#4f9c80');T(s,c[0]+26,180,c[1],{size:16,fill:'#fff'});
+    if(!dead){var pa=arrow(s,c[0]+26,132,c[0]+26,106,'#d24f1f',m==='dnp'||m==='adp'?5:3.5,m==='oligo'?.25:1);if(m!=='oligo')pa.setAttribute('class','pulse')}});
+  box(s,98,188,26,26,7,'#c5e8da','#6fae9a');T(s,111,206,'II',{size:12,fill:'#fff'});T(s,196,168,'e-',{size:12,fill:'#1d4f86'});
+  box(s,322,138,30,68,9,'#e6c66a','#a57f1f');ball(s,337,228,25,'#f1d57c','#b8902f');T(s,337,233,'ATP',{size:13,fill:'#fff'});
+  if(m==='oligo')cross(s,337,170,11);else{var sa=arrow(s,337,104,337,134,'#d24f1f',m==='adp'?5:3.5,m==='base'||m==='adp'?1:.2);if(m==='base'||m==='adp')sa.setAttribute('class','pulse')}
+  if(m==='cyan'){cross(s,246,174,13);tag(s,196,236,'blocked: oxygen not used','#fdeee6','#b4481f',11.5)}
+  else if(m==='noo2')tag(s,196,236,'no oxygen to take electrons','#fdeee6','#b4481f',11.5)
+  else tag(s,196,236,'oxygen in, water out','#eaf3fc','#1d4f86',11.5);
+  if(m==='dnp'){arrow(s,286,118,286,226,'#6a47c2',5).setAttribute('class','pulse');arrow(s,304,118,304,226,'#6a47c2',5).setAttribute('class','pulse');tag(s,295,104,'DNP leak','#efe9fb','#4b2fa0',12)}
+  tag(s,330,276,m==='adp'?'lots of ADP to use':m==='oligo'?'plugged':m==='base'?'ADP to ATP':'little ATP',m==='adp'||m==='base'?'#fbf3d9':'#fdeee6',m==='adp'||m==='base'?'#8a6c14':'#b4481f',11.5);
+},
+below:function(st,checked){var v=checked?VAL[st.p]:BASE;return '<div class="meters">'+LAB.map(function(l,i){var d=v[i]-BASE[i],w=Math.abs(d)<6?'same':d>0?'up':'down';
+  return '<div class="meter'+(checked&&w!=='same'?' ch':'')+'"><span>'+l+'</span><div class="tr"><i style="width:'+v[i]+'%"></i>'+(checked?'<u style="left:calc('+BASE[i]+'% - 1px)"></u>':'')+'</div><em>'+(checked?w:'normal')+'</em></div>'}).join('')+'</div><p class="note">'+(checked?'The black line marks normal. ':'')+'Bars show the direction and rough size of each change, not measured values.</p>'},
+explain:function(st,pick){var p=st.p,E={
+ cyan:{lead:'Cyanide stops the electrons at the last step, so the whole chain backs up.',steps:['Complex IV can no longer hand electrons to oxygen, so oxygen stops being used.','With electrons stuck, complexes I, III and IV stop pumping protons. The gradient runs down.','No gradient means nothing drives ATP synthase, so ATP falls.']},
+ noo2:{lead:'Oxygen is the final electron acceptor. Without it the electrons have nowhere to go.',steps:['Complex IV has no oxygen to hand its electrons to, so the chain backs up and stops.','No electron flow means no proton pumping. The gradient runs down.','ATP synthase has nothing to run on, so ATP falls. The cell is left with glycolysis and fermentation.']},
+ dnp:{lead:'DNP lets protons leak back across the membrane, so the gradient never builds.',steps:['Protons slip back through the membrane instead of through ATP synthase, so little ATP is made.','The gradient stays low, so the chain meets no back pressure and pumps flat out.','Electrons race to oxygen, so oxygen use rises. The energy leaves as heat.']},
+ oligo:{lead:'Oligomycin shuts the only door the protons normally use to get back in.',steps:['ATP synthase is plugged, so ATP falls right away.','The chain keeps pumping for a moment, so protons pile up and the gradient gets steeper.','Soon the gradient is too steep to pump against. Electron flow slows, so oxygen use falls too.']},
+ adp:{lead:'More ADP lets ATP synthase run faster, and the rest of the chain follows.',steps:['ATP synthase has plenty of ADP, so it lets protons through faster and makes more ATP.','That drains the gradient a little, which takes back pressure off the pumps.','The chain speeds up to refill the gradient, so oxygen use rises. This is why you breathe harder when you exercise.']}}[p];
+ E.whynot={stop:'A full stop needs the electrons to be blocked or to have no oxygen to land on. Ask whether electrons can still reach oxygen here.',race:'The chain only races when protons can get back in without making ATP. Ask where the protons are going here.',jam:'A backup needs the protons to be trapped outside with no way back. Ask whether they can still get through ATP synthase or the membrane.',work:'Both rising means protons are returning through ATP synthase faster. Ask whether ATP synthase is working here.'}[pick];return E},
+level:function(st){return st.p==='oligo'||st.p==='adp'?'like':'need'},
+need:function(){return [['What is the final electron acceptor?','Oxygen. It ends up as water.','No oxygen, no electron flow.'],['Where does the chain pump protons?','Out of the matrix, into the intermembrane space.','The chain sits in the inner mitochondrial membrane.'],['What actually makes the ATP?','Protons flowing back through ATP synthase.','This is chemiosmosis.']]},
+like:function(){return [['What does an uncoupler such as DNP do?','Oxygen use goes up, ATP goes down, heat goes up.','Protons leak back without passing through ATP synthase.']]},
+take:'The chain pumps protons out and ATP synthase lets them back in. Ask two things: can electrons reach oxygen, and how are the protons getting back.',
+hook:'Cyanide Closes the chain. DNP is a leaky Dam. Oligomycin plugs the Outlet.',
+trap:'Oxygen use and ATP usually rise and fall together, so "more oxygen used" tempts you to pick "more ATP". An uncoupler breaks that link.',
+ref:[['Cyanide or no oxygen','electrons cannot reach oxygen','chain stops, ATP falls'],['DNP (uncoupler)','protons leak back','O<sub>2</sub> use up, ATP down, heat up'],['Oligomycin','ATP synthase plugged','gradient up, O<sub>2</sub> use and ATP down'],['More ADP','ATP synthase runs faster','O<sub>2</sub> use and ATP up']],
+foot:'The protons, arrows and bars are all set by the scenario on screen. Oligomycin and the exercise case go a step past most DAT questions.'});
+})();
+/* ================= 4. Crosses (cross lab) ================= */
+(function(){
+function gcd(a,b){return b?gcd(b,a%b):a}
+function sup(g){return g.replace(/X([Aa])/g,'X<sup>$1</sup>')}
+/* one gene */
+function kids1(st){var o=[];[st.a1[0],st.a1[1]].forEach(function(x){[st.a2[0],st.a2[1]].forEach(function(y){o.push(x==='Y'||y!=='Y'?x+y:y+x)})});return o}
+function n1(st){return kids1(st).filter(function(k){return k.indexOf('Y')>=0}).length}
+/* two genes */
+function gam2(g){var o=[];[g[0],g[1]].forEach(function(r){[g[2],g[3]].forEach(function(y){o.push(r+y)})});return o}
+function kids2(st){var A=gam2(st.b1),B=gam2(st.b2),o=[];A.forEach(function(a){B.forEach(function(b){o.push((a[0]==='R'||b[0]==='R'?'R':'r')+(a[1]==='Y'||b[1]==='Y'?'Y':'y'))})});return o}
+function cnt2(st){var c={RY:0,Ry:0,rY:0,ry:0};kids2(st).forEach(function(k){c[k]++});return c}
+function ratio2(st){var c=cnt2(st),v=Object.keys(c).map(function(k){return c[k]}).filter(function(x){return x}).sort(function(a,b){return b-a}),g=v.reduce(gcd);return v.map(function(x){return x/g}).join(':')}
+var R2={'9:3:3:1':'9331','1:1:1:1':'1111','3:1':'31','1:1':'11','1':'all'},NAME={RY:'round yellow',Ry:'round green',rY:'wrinkled yellow',ry:'wrinkled green'};
+/* X-linked */
+function kidsX(st){var o=[];[st.m[0],st.m[1]].forEach(function(x){o.push({sex:'d',g:[x,st.f].sort().join(''),aff:x==='a'&&st.f==='a',car:(x==='a')!==(st.f==='a')});o.push({sex:'s',g:x,aff:x==='a'})});return o}
+function keyX(st){var k=kidsX(st),s=k.filter(function(c){return c.sex==='s'&&c.aff}).length,d=k.filter(function(c){return c.sex==='d'&&c.aff}).length;return {'0,0':'none','1,0':'halfsons','2,0':'allsons','1,1':'halfboth','2,2':'all'}[s+','+d]}
+function pea(s,x,y,r,yel,round){
+  if(round===false){var d='',n=9;for(var i=0;i<=n*8;i++){var a=i/(n*8)*Math.PI*2,rr=r*(1-.11*(1+Math.cos(a*n))/2*1.6+.05);d+=(i?'L':'M')+(x+Math.cos(a)*rr).toFixed(1)+','+(y+Math.sin(a)*rr).toFixed(1)}
+    var g=el('g',{filter:SH(s)},s);el('path',{d:d+'Z',fill:G(s,yel?'#f7e27e':'#a9d77a',yel?'#c79a17':'#4c8a2a'),stroke:yel?'#a07c12':'#3d7320','stroke-width':1.2},g);
+    el('path',{d:'M'+(x-r*.4)+','+(y+r*.1)+' q'+(r*.4)+','+(-r*.35)+' '+(r*.8)+',0',fill:'none',stroke:yel?'#a07c12':'#3d7320','stroke-width':1.2,opacity:.6},s)}
+  else ball(s,x,y,r,yel?'#fbe98b':'#b5e08a',yel?'#d1a51b':'#4f9330')}
+function xg(s,cx,y,toks,size,fill){var w=toks.reduce(function(a,t){return a+(t.length>1?size*1.3:size*.8)},0),x=cx-w/2;toks.forEach(function(t){T(s,x,y,t[0],{anchor:'start',size:size,fill:fill});if(t.length>1)T(s,x+size*.68,y-size*.42,t[1],{anchor:'start',size:size*.72,fill:fill});x+=t.length>1?size*1.3:size*.8})}
+function person(s,x,y,sc,c1,c2){var g=el('g',{filter:SH(s)},s);el('circle',{cx:x,cy:y,r:9*sc,fill:G(s,c1,c2)},g);el('path',{d:'M'+(x-13*sc)+','+(y+34*sc)+' q0,-22 13,-22 t13,22 z',fill:G(s,c1,c2)},g)}
+var ICON={Y:1};
+CARDS.push({slug:'cross',tab:'Genetic crosses',area:'Genetics',fmt:'Cross lab',title:'Predict the Cross',
+icon:function(s){halo(s);pea(s,36,44,17,true);pea(s,64,44,17,false,true);pea(s,50,68,15,true,false)},
+state:{mode:'one',a1:'Yy',a2:'Yy',b1:'RrYy',b2:'RrYy',m:'Aa',f:'A'},
+controls:[{id:'mode',label:'Type of cross',type:'seg',opts:[['one','One gene'],['two','Two genes'],['x','X-linked']]},
+ {id:'a1',label:'Parent 1',type:'seg',opts:[['YY','YY'],['Yy','Yy'],['yy','yy']],when:function(st){return st.mode==='one'}},
+ {id:'a2',label:'Parent 2',type:'seg',opts:[['YY','YY'],['Yy','Yy'],['yy','yy']],when:function(st){return st.mode==='one'}},
+ {id:'b1',label:'Parent 1',type:'seg',opts:[['RrYy','RrYy'],['RRYY','RRYY'],['rryy','rryy']],when:function(st){return st.mode==='two'}},
+ {id:'b2',label:'Parent 2',type:'seg',opts:[['RrYy','RrYy'],['rryy','rryy'],['RRYy','RRYy']],when:function(st){return st.mode==='two'}},
+ {id:'m',label:'Mother',type:'seg',opts:[['AA','X<sup>A</sup>X<sup>A</sup>'],['Aa','X<sup>A</sup>X<sup>a</sup>'],['aa','X<sup>a</sup>X<sup>a</sup>']],when:function(st){return st.mode==='x'}},
+ {id:'f',label:'Father',type:'seg',opts:[['A','X<sup>A</sup>Y'],['a','X<sup>a</sup>Y']],when:function(st){return st.mode==='x'}}],
+all:function(){var o=[],g=['YY','Yy','yy'];g.forEach(function(a){g.forEach(function(b){o.push({mode:'one',a1:a,a2:b})})});['RrYy','RRYY','rryy'].forEach(function(a){['RrYy','rryy','RRYy'].forEach(function(b){o.push({mode:'two',b1:a,b2:b})})});['AA','Aa','aa'].forEach(function(a){['A','a'].forEach(function(b){o.push({mode:'x',m:a,f:b})})});return o},
+scenario:function(st){return st.mode==='one'?'In pea plants, yellow seeds (Y) are dominant over green seeds (y). A <b>'+st.a1+'</b> plant is crossed with a <b>'+st.a2+'</b> plant. Predict the seed colors of the offspring.'
+ :st.mode==='two'?'Round seeds (R) are dominant over wrinkled (r), and yellow (Y) is dominant over green (y). The two genes sort independently. A <b>'+st.b1+'</b> plant is crossed with a <b>'+st.b2+'</b> plant. Predict the ratio of seed types.'
+ :'Red-green color blindness is X-linked recessive (X<sup>a</sup>). The mother is <b>'+sup('X'+st.m[0]+'X'+st.m[1])+'</b> and the father is <b>'+sup('X'+st.f)+'Y</b>. Predict which children are color blind.'},
+q:'Your prediction',
+choices:function(st){return st.mode==='one'?[['all','All yellow','4 of 4 yellow'],['31','3 yellow to 1 green','3 of 4 yellow'],['11','1 yellow to 1 green','2 of 4 yellow'],['none','All green','0 of 4 yellow']]
+ :st.mode==='two'?[['9331','9 : 3 : 3 : 1','Four seed types'],['1111','1 : 1 : 1 : 1','Four seed types, equal numbers'],['31','3 : 1','Two seed types'],['11','1 : 1','Two seed types, equal numbers'],['all','All one type','Every seed looks the same']]
+ :[['none','No children','Nobody is color blind'],['halfsons','Half of the sons','No daughters'],['allsons','All of the sons','No daughters'],['halfboth','Half of the sons and half of the daughters','Both sexes'],['all','All children','Sons and daughters']]},
+answer:function(st){return st.mode==='one'?{4:'all',3:'31',2:'11',0:'none'}[n1(st)]:st.mode==='two'?R2[ratio2(st)]:keyX(st)},
+random:function(st){var a=this.all(),o=JSON.stringify(st),p;do{p=a[Math.floor(Math.random()*a.length)]}while(p.mode!==st.mode||Object.keys(p).every(function(k){return p[k]===st[k]}));for(var k in p)st[k]=p[k]},
+draw:function(s,st,checked){
+  if(st.mode==='one'){var X=166,Y=94,C=88,a=[st.a1[0],st.a1[1]],b=[st.a2[0],st.a2[1]],k=kids1(st);
+    T(s,X+C,20,'Parent 2: '+st.a2,{size:14});pea(s,X+C,42,13,st.a2.indexOf('Y')>=0);
+    T(s,66,Y+C-24,'Parent 1',{size:14});T(s,66,Y+C-5,st.a1,{size:14});pea(s,66,Y+C+22,13,st.a1.indexOf('Y')>=0);
+    b.forEach(function(g,i){T(s,X+C*i+C/2,Y-10,g,{size:22,w:800,fill:'#1B3A2D'})});a.forEach(function(g,i){T(s,X-16,Y+C*i+C/2+8,g,{size:22,w:800,fill:'#1B3A2D'})});
+    for(var i=0;i<2;i++)for(var j=0;j<2;j++){var x=X+C*j,y=Y+C*i,g=k[i*2+j];el('rect',{x:x,y:y,width:C,height:C,fill:checked?'#fdfcf5':'#f3f5f3',stroke:'#1B3A2D','stroke-width':2},s);
+      if(checked){pea(el('g',{'class':'pop',style:'animation-delay:'+((i*2+j)*.1)+'s'},s),x+C/2,y+C/2-9,21,g.indexOf('Y')>=0);T(s,x+C/2,y+C-9,g,{size:16,w:800})}else T(s,x+C/2,y+C/2+11,'?',{size:32,fill:'#9fb0a7'})}}
+  else if(st.mode==='two'){var X=150,Y=62,C=57,A=gam2(st.b1),B=gam2(st.b2),k=kids2(st);
+    T(s,X+2*C,20,'Parent 2: '+st.b2,{size:14});T(s,62,Y+2*C-8,'Parent 1',{size:14});T(s,62,Y+2*C+12,st.b1,{size:14});
+    B.forEach(function(g,i){T(s,X+C*i+C/2,Y-9,g,{size:15,w:800,fill:'#1B3A2D'})});A.forEach(function(g,i){T(s,X-9,Y+C*i+C/2+5,g,{size:15,w:800,fill:'#1B3A2D',anchor:'end'})});
+    for(var i=0;i<4;i++)for(var j=0;j<4;j++){var x=X+C*j,y=Y+C*i,g=k[i*4+j];el('rect',{x:x,y:y,width:C,height:C,fill:checked?'#fdfcf5':'#f3f5f3',stroke:'#1B3A2D','stroke-width':1.6},s);
+      if(checked)pea(el('g',{'class':'pop',style:'animation-delay:'+((i+j)*.05)+'s'},s),x+C/2,y+C/2,18,g[1]==='Y',g[0]==='R');else T(s,x+C/2,y+C/2+8,'?',{size:22,fill:'#9fb0a7'})}}
+  else{var X=172,Y=82,C=104,k=kidsX(st),fg=[['X'+st.f],['Y']],mg=[['X'+st.m[0]],['X'+st.m[1]]];
+    T(s,X+C,18,'Father',{size:14});xg(s,X+C,40,['X'+st.f,'Y'],17,'#0d2018');T(s,68,Y+C-20,'Mother',{size:14});xg(s,68,Y+C+6,['X'+st.m[0],'X'+st.m[1]],17,'#0d2018');
+    fg.forEach(function(g,i){xg(s,X+C*i+C/2,Y-9,g,19,'#1B3A2D')});mg.forEach(function(g,i){xg(s,X-22,Y+C*i+C/2+7,g,19,'#1B3A2D')});
+    for(var i=0;i<2;i++)for(var j=0;j<2;j++){var x=X+C*j,y=Y+C*i,c=k[i*2+j];el('rect',{x:x,y:y,width:C,height:C,fill:checked?'#fdfcf5':'#f3f5f3',stroke:'#1B3A2D','stroke-width':2},s);
+      if(checked){var col=c.aff?['#f2a07e','#b9431c']:['#9fdccb','#2f8a73'];person(el('g',{'class':'pop',style:'animation-delay:'+((i*2+j)*.1)+'s'},s),x+C/2,y+17,1,col[0],col[1]);if(c.car)el('circle',{cx:x+C/2+18,cy:y+14,r:6.5,fill:'#E2B43A',stroke:'#fff','stroke-width':2},s);
+        xg(s,x+C/2,y+69,c.sex==='d'?['X'+c.g[0],'X'+c.g[1]]:['X'+c.g,'Y'],14,'#0d2018');T(s,x+C/2,y+84,c.sex==='d'?'daughter':'son',{size:12,fill:'#5b6b63'});T(s,x+C/2,y+98,c.aff?'color blind':c.car?'carrier':'normal vision',{size:12,fill:c.aff?'#b4481f':c.car?'#8a6c14':'#2f8a73'})}
+      else{T(s,x+C/2,y+C/2+4,'?',{size:34,fill:'#9fb0a7'});T(s,x+C/2,y+C-12,j?'son':'daughter',{size:12,fill:'#7c8a82'})}}}
+},
+below:function(st,checked){if(!checked)return '';
+  function ic(fn){var s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');fn(s);return s.outerHTML}
+  if(st.mode==='one'){var n=n1(st);return '<div class="tally"><span>'+ic(function(s){pea(s,12,12,9,true)})+n+' yellow</span><span>'+ic(function(s){pea(s,12,12,9,false)})+(4-n)+' green</span></div>'}
+  if(st.mode==='two'){var c=cnt2(st);return '<div class="tally">'+Object.keys(c).filter(function(k){return c[k]}).map(function(k){return '<span>'+ic(function(s){pea(s,12,12,9,k[1]==='Y',k[0]==='R')})+c[k]+' '+NAME[k]+'</span>'}).join('')+'</div>'}
+  return '<div class="tally"><span>'+ic(function(s){ball(s,12,12,9,'#f2a07e','#b9431c',true)})+'color blind</span><span>'+ic(function(s){ball(s,12,12,9,'#9fdccb','#2f8a73',true)})+'normal vision</span><span>'+ic(function(s){el('circle',{cx:12,cy:12,r:7,fill:'#E2B43A'},s)})+'carrier</span></div>'},
+explain:function(st,pick){
+  if(st.mode==='one'){var k=kids1(st),n=n1(st),c={};k.forEach(function(g){c[g]=(c[g]||0)+1});var gl=Object.keys(c).map(function(g){return c[g]+' '+g}).join(', '),txt={4:'all yellow',3:'3 yellow to 1 green',2:'1 yellow to 1 green',0:'all green'}[n];
+    return {lead:'Split each parent into its two gametes, fill the square, then count colors.',steps:['Parent 1 ('+st.a1+') makes gametes '+st.a1[0]+' and '+st.a1[1]+'. Parent 2 ('+st.a2+') makes '+st.a2[0]+' and '+st.a2[1]+'.','The four boxes come out as: '+gl+'.','Any box with at least one Y is yellow. That gives '+n+' yellow and '+(4-n)+' green: <b>'+txt+'</b>, or '+frac(n,4)+' yellow.'],whynot:'Count the boxes that hold a capital Y. One Y is enough to make the seed yellow, and only yy is green.'}}
+  if(st.mode==='two'){var c=cnt2(st),rd=(c.RY+c.Ry)/4,yl=(c.RY+c.rY)/4,one=function(n,a,b){return n===4?'all '+a:n===3?'3 '+a+' to 1 '+b:n===2?'1 '+a+' to 1 '+b:'all '+b};
+    var list=Object.keys(c).filter(function(k){return c[k]}).map(function(k){return c[k]+' '+NAME[k]}).join(', ');
+    return {lead:'Do one gene at a time, then combine. It is faster than filling 16 boxes.',steps:['Shape alone ('+st.b1.substr(0,2)+' with '+st.b2.substr(0,2)+'): '+one(rd,'round','wrinkled')+'.','Color alone ('+st.b1.substr(2)+' with '+st.b2.substr(2)+'): '+one(yl,'yellow','green')+'.','Combine them, because the genes sort independently. Out of 16 boxes: '+list+'. That is <b>'+(ratio2(st)==='1'?'all one type':ratio2(st).split(':').join(' : '))+'</b>.'],
+     whynot:'Work out shape and color separately first. The number of seed types is the number of shapes times the number of colors.'}}
+  var k=kidsX(st),s=k.filter(function(c){return c.sex==='s'&&c.aff}).length,d=k.filter(function(c){return c.sex==='d'&&c.aff}).length,car=k.filter(function(c){return c.car}).length,w=['none','half','all'];
+  return {lead:'Sons and daughters get different chromosomes from their father, so work them out separately.',steps:['Sons get Y from their father, so their only X comes from their mother. She is '+sup('X'+st.m[0]+'X'+st.m[1])+', so <b>'+w[s]+'</b> of the sons get X<sup>a</sup> and are color blind.',
+    'Daughters get the father\'s X ('+sup('X'+st.f)+') plus one X from their mother. They are color blind only with two X<sup>a</sup>: <b>'+w[d]+'</b> of the daughters.',car?(car===2?'Both':'One')+' of the two daughters '+(car===2?'are carriers':'is a carrier')+': one X<sup>a</sup>, normal vision.':'No daughter is a carrier in this cross.'],
+   whynot:'A father never passes his X to a son. Check the sons using the mother only, then check the daughters using both parents.'}},
+need:function(st){return {one:[['Yy crossed with Yy: what ratio of phenotypes?','3 to 1.','The genotypes come out 1 YY to 2 Yy to 1 yy.'],['Yy crossed with yy: what ratio?','1 to 1.','This is a test cross.'],['What is a test cross for?','Finding out whether a dominant-looking parent is YY or Yy.','Any recessive offspring means the parent was Yy.']],
+ two:[['RrYy crossed with RrYy: what ratio?','9 : 3 : 3 : 1','Four seed types.'],['RrYy crossed with rryy: what ratio?','1 : 1 : 1 : 1','The two-gene test cross.'],['What must be true to get 9 : 3 : 3 : 1?','The two genes sort independently.','Linked genes on one chromosome break the ratio.']],
+ x:[['Where does a son get his X chromosome?','From his mother.','His father gives him the Y.'],['Who shows X-linked recessive traits more often?','Males.','They have one X, so one copy is enough.'],['Color blind father, mother with two normal copies: the children?','No son is color blind. Every daughter is a carrier.','All daughters get the father\'s X.']]}[st.mode]},
+take:function(st){return {one:'Green seeds need two copies of y. If either parent can only give Y, no offspring is green.',two:'Solve each gene on its own, then combine. The number of seed types is the number of shapes times the number of colors.',x:'Solve sons and daughters separately. Sons get their only X from their mother. Daughters get one X from each parent.'}[st.mode]},
+hook:function(st){return {one:'Hetero crossed with hetero gives 3 to 1. Hetero crossed with recessive gives 1 to 1.',two:'Hetero for both genes crossed with the same: 9 : 3 : 3 : 1. Crossed with recessive for both: 1 : 1 : 1 : 1.',x:'Sons get their X from Mom. Dad gives sons his Y.'}[st.mode]},
+trap:function(st){return {one:'3 to 1 is the phenotype ratio of Yy crossed with Yy. The genotype ratio of that same cross is 1 YY to 2 Yy to 1 yy.',two:'9 : 3 : 3 : 1 only holds when the two genes sort independently. Linked genes on the same chromosome break the ratio.',x:'An affected father does not give an X-linked trait to his sons. He gives them his Y. All of his daughters get his X.'}[st.mode]},
+ref:[['Yy and Yy','one gene, both heterozygous','3 to 1'],['Yy and yy','test cross','1 to 1'],['RrYy and RrYy','two genes, sorting independently','9 : 3 : 3 : 1'],['RrYy and rryy','two-gene test cross','1 : 1 : 1 : 1'],['X-linked recessive','sons need one copy, daughters two','more common in males']],
+foot:'Every square is filled from the genotypes on screen, and the answer is counted from the square.'});
+})();
+
+/* ================= 5. Translation and mutations (build sequence) ================= */
+(function(){
+var B='UCAG',AA='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+var N3={F:'Phe',L:'Leu',S:'Ser',Y:'Tyr',C:'Cys',W:'Trp',P:'Pro',H:'His',Q:'Gln',R:'Arg',I:'Ile',M:'Met',T:'Thr',N:'Asn',K:'Lys',V:'Val',A:'Ala',D:'Asp',E:'Glu',G:'Gly','*':'STOP'};
+function aa(c){return N3[AA[B.indexOf(c[0])*16+B.indexOf(c[1])*4+B.indexOf(c[2])]]}
+function translate(m){var o=[];for(var i=0;i+3<=m.length;i+=3){var a=aa(m.substr(i,3));o.push(a);if(a==='STOP')break}return o}
+var SEQ={A:'AUGGAAGCUUGGAAACUGUAA',B:'AUGCCAUACGGUCAAUUCUAG'};
+var MUTS={A:{sil:{label:'GCU to GCC',kind:'sub',at:8,to:'C',say:'the U in GCU changes to C'},
+         mis:{label:'GAA to GUA',kind:'sub',at:4,to:'U',say:'the middle A in GAA changes to U'},
+         non:{label:'UGG to UGA',kind:'sub',at:11,to:'A',say:'the last G in UGG changes to A'},
+         ins:{label:'Insert C after AUG',kind:'ins',at:3,to:'C',say:'one extra C is inserted right after AUG'},
+         del:{label:'Delete the first G of GAA',kind:'del',at:3,say:'the first G of GAA is deleted'},
+         ins3:{label:'Insert GCU after AUG',kind:'ins',at:3,to:'GCU',say:'three extra bases, GCU, are inserted right after AUG'}},
+      B:{sil:{label:'CCA to CCG',kind:'sub',at:5,to:'G',say:'the A in CCA changes to G'},
+         mis:{label:'GGU to GAU',kind:'sub',at:10,to:'A',say:'the middle G in GGU changes to A'},
+         non:{label:'UAC to UAG',kind:'sub',at:8,to:'G',say:'the C in UAC changes to G'},
+         ins:{label:'Insert G after AUG',kind:'ins',at:3,to:'G',say:'one extra G is inserted right after AUG'},
+         del:{label:'Delete the first C of CCA',kind:'del',at:3,say:'the first C of CCA is deleted'},
+         ins3:{label:'Insert GAA after AUG',kind:'ins',at:3,to:'GAA',say:'three extra bases, GAA, are inserted right after AUG'}}};
+function cur(st){var O=SEQ[st.seq],m=MUTS[st.seq][st['m'+st.seq]],M=m.kind==='sub'?O.substr(0,m.at)+m.to+O.substr(m.at+1):m.kind==='ins'?O.substr(0,m.at)+m.to+O.substr(m.at):O.substr(0,m.at)+O.substr(m.at+1);
+  var a=translate(O),b=translate(M),k=a.join()===b.join()?'same':m.kind!=='sub'?((M.length-O.length)%3?'shift':'add'):b.length<a.length?'short':'one';return {O:O,M:M,m:m,a:a,b:b,k:k}}
+function row(title,mr,prot,ref,hi,showAA){
+  var stopAt=prot.indexOf('STOP'),n=Math.ceil(mr.length/3),h='<div class="seqt">'+title+'</div><div class="seq">';
+  for(var c=0;c<n;c++){var cod=mr.substr(c*3,3),full=cod.length===3,after=stopAt>=0&&c>stopAt;h+='<div class="cod'+(after?' dim':'')+(full?'':' part')+'"><div class="b">';
+    for(var b=0;b<cod.length;b++){var idx=c*3+b;if(hi&&hi.gap===idx)h+='<span class="gap"></span>';h+='<span'+(hi&&hi.from!=null&&idx>=hi.from&&idx<hi.to?' class="hi"':'')+'>'+cod[b]+'</span>'}
+    h+='</div>';if(full&&!after){var p=prot[c];h+=showAA?'<div class="aa'+(p==='STOP'?' stop':ref&&ref[c]!==p?' ch':'')+(ref?' rev" style="animation-delay:'+(c*.07)+'s':'')+'">'+p+'</div>':'<div class="aa q">?</div>'}else h+='<div class="aa none">.</div>';h+='</div>'}
+  h+='</div>';if(showAA&&stopAt<0)h+='<p class="runon">No stop codon in frame any more, so the chain keeps going.</p>';return h}
+function table(){var h='<details class="ct" open><summary>Codon table</summary><div class="ctg">';
+  for(var f=0;f<4;f++)for(var s=0;s<4;s++){h+='<div>';for(var t=0;t<4;t++){var c=B[f]+B[s]+B[t],a=aa(c);h+=c+' '+(a==='STOP'?'<b class="s">stop</b>':'<i>'+a+'</i>')+'<br>'}h+='</div>'}return h+'</div></details>'}
+CARDS.push({slug:'mutations',tab:'Mutations',area:'Genetics',fmt:'Build sequence',title:'Predict the Mutation',ctlFirst:true,
+icon:function(s){halo(s);[['A',22],['U',50],['G',78]].forEach(function(b,i){box(s,b[1]-12,34,24,30,6,i===1?'#f8c48e':'#e9f5ee',i===1?'#e2853a':'#b9d8c6');T(s,b[1],56,b[0],{size:18,mono:1,fill:'#0d2018'})})},
+state:{seq:'A',mA:'mis',mB:'sil'},
+controls:[{id:'seq',label:'Which mRNA',type:'seg',opts:[['A','mRNA 1'],['B','mRNA 2']]},
+ {id:'mA',label:'Change to make',type:'seg',opts:Object.keys(MUTS.A).map(function(k){return [k,MUTS.A[k].label]}),when:function(st){return st.seq==='A'}},
+ {id:'mB',label:'Change to make',type:'seg',opts:Object.keys(MUTS.B).map(function(k){return [k,MUTS.B[k].label]}),when:function(st){return st.seq==='B'}}],
+all:function(){var o=[];['A','B'].forEach(function(q){Object.keys(MUTS[q]).forEach(function(k){var s={seq:q};s['m'+q]=k;o.push(s)})});return o},
+scenario:function(st){return 'This mRNA codes for a short protein. In the mutant, <b>'+cur(st).m.say+'</b>. Regroup the bases into codons, look them up in the table, and predict what happens to the protein.'},
+q:'Your prediction: what happens to the protein?',
+choices:function(){return [['same','No change','Same amino acids'],['one','One amino acid changes','The rest is the same'],['add','One amino acid is added','The rest is the same'],['short','Cut short','An early stop codon'],['shift','Everything after it changes','The reading frame moves']]},
+answer:function(st){return cur(st).k},
+random:function(st){var k=Object.keys(MUTS[st.seq]),id='m'+st.seq,o=st[id];do{st[id]=k[Math.floor(Math.random()*k.length)]}while(st[id]===o)},
+below:function(st,checked){var c=cur(st),m=c.m,ref=c.a;
+  if(c.k==='add')ref=c.a.slice(0,1).concat(['-']).concat(c.a.slice(1));
+  return row('Original mRNA and protein',c.O,c.a,null,null,true)+row('After the change',c.M,c.b,ref,m.kind==='del'?{gap:m.at}:{from:m.at,to:m.at+m.to.length},checked)
+   +'<p class="note">'+(m.kind==='del'?'The red bar marks where the base was removed.':'Orange marks the changed or added bases.')+'</p>'+table()},
+explain:function(st,pick){var c=cur(st),k=c.k,m=c.m,a=c.a,b=c.b,ci=Math.floor(m.at/3),oc=c.O.substr(ci*3,3),nc=c.M.substr(ci*3,3);
+ var steps={same:['Only one base changed, so the reading frame is the same.','The new codon, '+nc+', still codes for '+b[ci]+', the same as '+oc+'.','The protein is identical. This is a silent mutation.'],
+   one:['Only one base changed, so the reading frame is the same.','Codon '+(ci+1)+' now reads '+nc+', which codes for '+b[ci]+' in place of '+a[ci]+'.','Every other codon is untouched. This is a missense mutation.'],
+   short:['Only one base changed, so the reading frame is the same.','Codon '+(ci+1)+' now reads '+nc+', which is a stop codon.','The ribosome stops there, so the protein is cut from '+(a.length-1)+' amino acids to '+(b.length-1)+'. This is a nonsense mutation.'],
+   add:['Three bases were added, and three is exactly one codon.','The new codon, '+m.to+', puts one extra '+(m.to&&m.to.length===3?aa(m.to):'')+' right after Met.','Every codon after it is still read in the original frame, so the rest of the protein is unchanged.'],
+   shift:['One base was '+(m.kind==='ins'?'added':'removed')+', and one is not a multiple of three.','Every codon after that point is read one base off, so each one spells a different amino acid.','The original stop codon is lost too. This is a frameshift mutation.']}[k];
+ return {lead:'Regroup the bases into threes from AUG, then read each codon.',steps:steps,
+  whynot:k==='shift'?'A swap changes one codon. Adding or removing a single base moves every codon after it.':k==='same'?'Several codons can code for the same amino acid. Look up both codons in the table before you decide.':k==='short'?'Check the new codon against the three stop codons: UAA, UAG and UGA.':k==='add'?'Count the bases added. Three bases is one whole codon, so the frame does not move.':'The base count did not change, so the frame did not move. Only the codon holding the swapped base can differ.'}},
+need:function(){return [['Which codon starts translation, and which three stop it?','AUG starts. UAA, UAG and UGA stop.','AUG also codes for Met.'],['Silent, missense, nonsense: what does each do?','Same amino acid. One different amino acid. An early stop.','All three are single-base swaps.'],['What causes a frameshift?','Adding or removing bases, unless the number is a multiple of three.','Every codon after it is read wrong.']]},
+like:function(){return [['Why can a base change be silent?','Several codons code for the same amino acid.','Often only the third base differs.']]},
+take:'Swapping one base can only change the codon it sits in. Adding or removing bases shifts the reading frame, unless the number is a multiple of three.',
+hook:'Silent: same amino acid. Missense: one wrong amino acid. Nonsense: a stop. Frameshift: everything after is wrong.',
+trap:'Adding or removing three bases does not shift the frame. It adds or removes one amino acid and the rest read normally.',
+ref:[['Silent','new codon, same amino acid','no change'],['Missense','new codon, different amino acid','one change'],['Nonsense','new codon is a stop','protein cut short'],['Frameshift','one or two bases added or removed','all later codons change'],['Three bases added or removed','frame is kept','one amino acid more or less']],
+foot:'Both proteins are translated from the bases on screen with the standard codon table.'});
+})();
+/* ================= shell ================= */
+var cur=0,c,st,pick,checked,opened={};
+function tiles(host,list,like){host.innerHTML='';list.forEach(function(t,i){var b=document.createElement('button');b.className='tile'+(like?' like':'');var key=(like?'L':'N')+i;if(opened[key])b.classList.add('open');
+    var sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 44 44');ball(sv,22,22,19,like?'#dfe9e4':'#f7e39a',like?'#9fb4aa':'#b8902f');T(sv,22,29,like?'+':(i+1),{size:20,fill:like?'#35594a':'#5a4208',w:800});b.appendChild(sv);
+    b.insertAdjacentHTML('beforeend','<span class="qq">'+t[0]+'</span><span class="tap">Tap to check</span><span class="an"><b>'+t[1]+'</b>'+(t[2]?'<span>'+t[2]+'</span>':'')+'</span>');
+    b.onclick=function(){opened[key]=true;b.classList.add('open');count()};host.appendChild(b)})}
+function count(){var n=c.need(st).length,k=0;for(var i=0;i<n;i++)if(opened['N'+i])k++;var e=$('ntkc');e.textContent=k===n?'All '+n+' locked in':k+' of '+n+' checked';e.className='cnt'+(k===n?' done':'')}
+function buildTabs(){var t=$('tabs');CARDS.forEach(function(k,i){var b=document.createElement('button');b.textContent=(i+1)+'. '+k.tab;b.onclick=function(){load(i)};t.appendChild(b)})}
+function load(i,state){cur=i;c=CARDS[i];st=JSON.parse(JSON.stringify(c.state));if(state)for(var k0 in state)st[k0]=state[k0];pick=null;checked=false;opened={};
+  [].forEach.call($('tabs').children,function(b,j){b.setAttribute('aria-pressed',j===i)});
+  try{history.replaceState(null,'','?c='+c.slug)}catch(e){}
+  $('area').textContent=c.area;$('fmt').textContent=c.fmt;$('title').textContent=c.title;$('q').textContent=c.q;$('foot').textContent=c.foot;
+  clear($('icon'));c.icon($('icon'));$('lab').classList.toggle('cf',!!c.ctlFirst);$('svg').style.display=c.draw?'':'none';
+  var ctl=$('ctl');ctl.innerHTML='';
+  c.controls.forEach(function(k){var d=document.createElement('div');d.className='cc';d._k=k;var l=document.createElement('label');l.innerHTML='<span>'+k.label+'</span>';d.appendChild(l);
+    if(k.type==='seg'){var g=document.createElement('div');g.className='seg';k.opts.forEach(function(o){var b=document.createElement('button');b.innerHTML=o[1];b._v=o[0];b._id=k.id;b.onclick=function(){st[k.id]=o[0];reset()};g.appendChild(b)});d.appendChild(g)}
+    else if(k.type==='range'){var p=document.createElement('span');p.className='pill';l.appendChild(p);var r=document.createElement('input');r.type='range';r.min=k.min;r.max=k.max;r.step=k.step;r.setAttribute('aria-label',k.label);r._k=k;r._p=p;r.oninput=function(){st[k.id]=parseFloat(r.value);reset()};d.appendChild(r)}
+    else{var sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox',k.vb);sv._draw=k.draw;d.appendChild(sv)}
+    ctl.appendChild(d)});
+  var rf=$('ref');rf.innerHTML='';c.ref.forEach(function(r){rf.insertAdjacentHTML('beforeend','<div class="r"><div><b>'+r[0]+'</b><small>'+r[1]+'</small></div><div class="w">'+r[2]+'</div></div>')});
+  refresh()}
+function reset(){pick=null;checked=false;opened={};refresh()}
+function refresh(){
+  $('scenario').innerHTML=c.scenario(st);
+  [].forEach.call($('ctl').children,function(d){d.hidden=!!(d._k.when&&!d._k.when(st))});
+  [].forEach.call($('ctl').querySelectorAll('.seg button'),function(b){b.setAttribute('aria-pressed',st[b._id]===b._v)});
+  [].forEach.call($('ctl').querySelectorAll('input[type=range]'),function(r){r.value=st[r._k.id];r._p.textContent=r._k.fmt(st[r._k.id])});
+  [].forEach.call($('ctl').querySelectorAll('svg'),function(s){clear(s);s._draw(s,st,checked)});
+  var ans=c.answer(st),ch=$('choices');ch.innerHTML='';
+  c.choices(st).forEach(function(o){var b=document.createElement('button');b.className='choice';b._v=o[0];b.innerHTML='<b>'+o[1]+'</b><small>'+o[2]+'</small>';b.setAttribute('aria-pressed',pick===o[0]);
+    if(checked&&o[0]===ans)b.classList.add('right');if(checked&&pick===o[0]&&o[0]!==ans)b.classList.add('wrong');b.onclick=function(){if(checked)return;pick=o[0];refresh()};ch.appendChild(b)});
+  $('check').disabled=!pick||checked;
+  var s=$('svg');clear(s);if(c.draw)c.draw(s,st,checked);$('below').innerHTML=c.below?c.below(st,checked):'';
+  ['take','hook','trap'].forEach(function(k){$(k).innerHTML=typeof c[k]==='function'?c[k](st):c[k]});
+  var lv=c.level?c.level(st):'need';$('lvl').textContent=lv==='need'?'Need to know':'Like to know';$('lvl').className='lvl '+lv;
+  $('ntk').hidden=!checked;if(checked){tiles($('tiles'),c.need(st));var lk=c.like?c.like(st):[];$('likewrap').hidden=!lk.length;tiles($('like'),lk,true);count()}
+  $('commit').hidden=checked;$('result').hidden=!checked;
+  if(checked){var ok=pick===ans,e=c.explain(st,pick);$('verdict').textContent=ok?'Correct':'Not quite';$('verdict').className='verdict '+(ok?'ok':'no');$('lead').innerHTML=e.lead;
+    $('steps').innerHTML=e.steps.map(function(x){return '<li>'+x+'</li>'}).join('');$('whynot').hidden=ok;if(!ok)$('whynot').innerHTML='<span class="k">WHY NOT YOUR PICK</span>'+e.whynot}
+}
+$('check').onclick=function(){if(!pick)return;checked=true;refresh();try{if(window.AceRecord&&window.AceRecord.event)window.AceRecord.event('predict-check',{card:c.slug,ok:pick===c.answer(st),level:c.level?c.level(st):'need',state:JSON.stringify(st)})}catch(e){}var g=$('stage');g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')};
+$('next').onclick=function(){c.random(st);reset()};
+buildTabs();var want=(location.search.match(/[?&]c=([a-z]+)/)||[])[1],start=0;CARDS.forEach(function(k,i){if(k.slug===want)start=i});load(start);
+window.__ace={cards:CARDS,load:load,state:function(){return st}};
+})();
+</script>
+</body>
+</html>
