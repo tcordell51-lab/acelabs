@@ -16,7 +16,9 @@ import { handleSession } from '../../netlify/functions/ace-session.mjs';
 import { planNow } from '../../netlify/functions/ace-coach.mjs';
 import { ON, NOW, sessionToken, req } from './helpers.mjs';
 
-const ACC = { ...ON, ACE_LABS_ACCOUNTS: 'on', ACE_LABS_SITE_URL: 'https://acelabs.netlify.app', ACE_LABS_COACH_EMAILS: 'coach@acethedat.com' };
+// ACE_LABS_FULL_PASS on: this file covers the rules for when the $249 pass and the $150 upgrade are on sale.
+// The launch default (held) is covered by tests/signin/full-pass-held.test.mjs.
+const ACC = { ...ON, ACE_LABS_ACCOUNTS: 'on', ACE_LABS_FULL_PASS: 'on', ACE_LABS_SITE_URL: 'https://acelabs.netlify.app', ACE_LABS_COACH_EMAILS: 'coach@acethedat.com' };
 const MS = NOW * 1000;
 const WHSEC = 'whsec_test_0123456789abcdef';
 const STRIPE = { STRIPE_SECRET_KEY: 'sk_test_x', ACE_LABS_PASS_PRICE_ID: 'price_ALL', ACE_LABS_OCHEM_PRICE_ID: 'price_OCHEM', ACE_LABS_GCHEM_PRICE_ID: 'price_GCHEM', ACE_LABS_UPGRADE_PRICE_ID: 'price_UPGRADE', STRIPE_WEBHOOK_SECRET: WHSEC };

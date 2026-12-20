@@ -7,11 +7,11 @@
 import { json, accountsEnabled, sessionFromRequest } from '../lib/ace-token.mjs';
 import { defaultKv, accountById, resolveAccess, mintAccountSession, saveAccount, sessionBody, passUntil, passDays, offersFor } from '../lib/ace-accounts.mjs';
 
-export function accountView(acct, access) {
+export function accountView(acct, access, env) {
   return {
     email: acct.email, id: acct.id, created: acct.created, plan: access.plan, until: access.until || 0,
     passUntil: passUntil(acct.pass && acct.pass.grants, 'all'), ochemUntil: passUntil(acct.pass && acct.pass.grants, 'ochem'), gchemUntil: passUntil(acct.pass && acct.pass.grants, 'gchem'),
-    scopes: access.ent.filter((x) => x !== 'free-account'), offers: offersFor(access),
+    scopes: access.ent.filter((x) => x !== 'free-account'), offers: offersFor(access, env),
     payments: (acct.pass && acct.pass.grants || []).filter((g) => !g.refunded).length,
   };
 }
@@ -28,7 +28,7 @@ export async function handleAccount(req, { env = process.env, kv, lookups, now =
   const access = await resolveAccess(acct, env, { now, lookups });
   if (acct.lastPlan !== access.plan) { acct.lastPlan = access.plan; await saveAccount(store, acct); }
   const m = await mintAccountSession(acct, access, env, Math.floor(now / 1000));
-  return json(200, { ...sessionBody(m), account: accountView(acct, access), passDays: passDays(env) }, { 'Set-Cookie': m.cookie });
+  return json(200, { ...sessionBody(m), account: accountView(acct, access, env), passDays: passDays(env) }, { 'Set-Cookie': m.cookie });
 }
 
 export default async (req) => {

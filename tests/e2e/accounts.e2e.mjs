@@ -122,7 +122,7 @@ const stripeFetch = async (url, init = {}) => {
 };
 
 let base = '';
-const env = () => ({ ACE_LABS_SIGN_IN: 'on', ACE_LABS_ACCOUNTS: 'on', ACE_LABS_HANDOFF_SECRET: secret, AIRTABLE_PAT: 'local-only', ACE_LABS_SITE_URL: base, ACE_LABS_COACH_EMAILS: 'coach@example.com',
+const env = () => ({ ACE_LABS_SIGN_IN: 'on', ACE_LABS_ACCOUNTS: 'on', ACE_LABS_FULL_PASS: 'on', ACE_LABS_HANDOFF_SECRET: secret, AIRTABLE_PAT: 'local-only', ACE_LABS_SITE_URL: base, ACE_LABS_COACH_EMAILS: 'coach@example.com',
   STRIPE_SECRET_KEY: 'sk_test_local', ACE_LABS_PASS_PRICE_ID: 'price_LOCAL', ACE_LABS_OCHEM_PRICE_ID: 'price_OCHEM', ACE_LABS_GCHEM_PRICE_ID: 'price_GCHEM', ACE_LABS_UPGRADE_PRICE_ID: 'price_UPGRADE', STRIPE_WEBHOOK_SECRET: whsec, ACE_LABS_PASS_PRICE_LABEL: '$249', ACE_LABS_PASS_DAYS: '90' });
 const server = http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
@@ -183,7 +183,7 @@ async function mobileCheck(page, label, scope) {
   return r.w;
 }
 const checked = [];
-async function check(page, label, scope) { const w = await mobileCheck(page, label, scope); checked.push(label + ' @' + w); }
+async function check(page, label, scope) { const w = await mobileCheck(page, label, scope || 'main'); checked.push(label + ' @' + w); }
 
 /** Sign in on this page by email link; returns the session. */
 async function emailSignIn(page, email, next = '/') {
