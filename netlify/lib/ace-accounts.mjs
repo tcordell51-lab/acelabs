@@ -193,14 +193,32 @@ export async function revokeByPaymentIntent(kv, pi) {
 }
 
 /**
+ * Is the full pass ($249) and its $150 upgrade on sale? Thomas, 2026-12-07: the January 1, 2027
+ * launch sells the two subject passes only and the full pass is held until more subjects are
+ * ready. Held unless ACE_LABS_FULL_PASS is on. A full pass already paid for keeps working, and the
+ * webhook still records any payment Stripe reports.
+ */
+export function fullPassOnSale(env) { const v = String((env && env.ACE_LABS_FULL_PASS) || '').trim().toLowerCase(); return v === 'on' || v === 'true' || v === '1' || v === 'yes'; }
+
+/**
  * What this account may buy right now, given the access just resolved.
  *   everything already open with no end (coach, coaching, permanent comp): nothing
+ * With the full pass held (the default, see fullPassOnSale):
+ *   everything already open for a time (full pass, crash, timed comp): nothing
+ *   otherwise: each subject pass the account does not hold right now
+ * With the full pass on sale (ACE_LABS_FULL_PASS=on):
  *   a subject pass active (Organic or General Chemistry): only the upgrade ($150). A second
  *     subject at $99 would cost more than the upgrade to everything, so it is not offered.
  *   otherwise: each subject pass and the full pass (a full pass holder may buy more days)
+ * env: every caller that sells passes it. Called without one (the tests of the full pass rules),
+ * it answers as if the full pass were on sale.
  */
-export function offersFor(access) {
+export function offersFor(access, env) {
   if (['coach', 'coaching'].includes(access.plan) || (access.plan === 'comp' && !access.until)) return [];
+  if (env !== undefined && !fullPassOnSale(env)) {
+    if (access.ent.includes('all')) return [];
+    return SUBJECTS.filter((sc) => !access.ent.includes(sc));
+  }
   if (SUBJECTS.includes(access.plan)) return ['upgrade'];
   if (access.ent.includes('all')) return ['all'];
   return [...SUBJECTS, 'all'];

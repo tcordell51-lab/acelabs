@@ -14,13 +14,17 @@
 // Anything else, and any Checkout Session that is not tagged metadata.product=acelabs-pass
 // (crash course and coaching links share the Stripe account), answers 200 and is ignored.
 //
+// A new grant also sends Thomas the purchase notice (netlify/lib/ace-mail.mjs), dry run unless
+// ACE_LABS_PURCHASE_NOTICE is on.
+//
 // This function runs whenever its secret is set, even with ACE_LABS_ACCOUNTS off, so a payment
 // is always recorded.
 import { json } from '../lib/ace-token.mjs';
 import { defaultKv, accountById, findOrCreate, grantPass, revokeByPaymentIntent, passDays, validEmail } from '../lib/ace-accounts.mjs';
 import { verifyStripeSignature, isPaidPass, paidKind } from '../lib/ace-stripe.mjs';
+import { sendPurchaseNotice } from '../lib/ace-mail.mjs';
 
-export async function handleWebhook(req, { env = process.env, kv, now = Date.now() } = {}) {
+export async function handleWebhook(req, { env = process.env, kv, now = Date.now(), mailer, log } = {}) {
   if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
   const secret = env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return json(503, { ok: false, error: 'not_configured' });
@@ -41,7 +45,14 @@ export async function handleWebhook(req, { env = process.env, kv, now = Date.now
     if (!acct) return json(200, { ok: true, ignored: 'no_account' });
     const days = Number(obj.metadata && obj.metadata.days) || passDays(env);
     const r = await grantPass(store, acct, { cs: obj.id, pi: typeof obj.payment_intent === 'string' ? obj.payment_intent : '', days, at: obj.created ? obj.created * 1000 : now, amount: obj.amount_total || 0, currency: obj.currency || 'usd', livemode: obj.livemode, kind });
-    return json(200, { ok: true, granted: r.added, account: acct.id, kind });
+    // Tell Thomas, once per paid session (a repeat delivery of the same event adds nothing and sends nothing).
+    // Dry run unless ACE_LABS_PURCHASE_NOTICE is on; a mail problem never fails the webhook.
+    let notice = 'none';
+    if (r.added) {
+      const paidAt = obj.created ? obj.created * 1000 : now;
+      notice = await sendPurchaseNotice(env, { buyer: email || acct.email, kind, amount: obj.amount_total || 0, currency: obj.currency || 'usd', days, paidAt, until: paidAt + days * 86400000, livemode: !!obj.livemode, accountId: acct.id, cs: obj.id }, { mailer, log });
+    }
+    return json(200, { ok: true, granted: r.added, account: acct.id, kind, notice });
   }
   if (ev.type === 'charge.refunded') {
     if (!obj || !obj.refunded || typeof obj.payment_intent !== 'string') return json(200, { ok: true, ignored: 'partial_or_unknown' });

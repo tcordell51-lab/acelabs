@@ -31,7 +31,7 @@
   'use strict';
   if (window.AceNextSteps) return;
 
-  var CONTACT = 'https://acethedat.com/contact.html';
+  var CONTACT = 'https://acethedat.com/book';   // the booking page (2026-12-20: one plain "Book a session" link, no pricing here)
   var PORTAL_MSG = 'https://acethedat-portal.netlify.app/student/messages';
   var PLAN = '/plan/';
   var K_PLAN = 'acelabs_plan_v1';
@@ -149,7 +149,7 @@
     var soon = days != null && days <= 30;
     var names = top.map(function (a) { return a.label; });
     var list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : (names[0] || '');
-    var href = portal ? PORTAL_MSG : CONTACT, cta = portal ? 'Message your coach' : 'Ask about a session';
+    var href = portal ? PORTAL_MSG : CONTACT, cta = portal ? 'Message your coach' : 'Book a session';
     if (!(weak || soon)) {
       return '<aside class="anx-coach anx-coach--light" aria-label="Coaching"><p>' +
         (portal ? 'Bring ' + (list ? esc(list) : 'this report') + ' to your next session.' : 'Want a second set of eyes on ' + (list ? esc(list) : 'this report') + '? Tommy, AceTheDAT coach (510 AA, 99th percentile), works with students 1:1.') +

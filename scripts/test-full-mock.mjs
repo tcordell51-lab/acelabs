@@ -199,7 +199,7 @@ async function run(width, height, testInDays) {
     ok(nx && nx.areas.every((a) => a.why.length > 40 && a.links.length === 2), 'each weak area says why and links a lesson and a drill');
     ok(nx && nx.steps >= 3 && nx.steps <= 5, `this week has 3 to 5 steps (${nx && nx.steps})`);
     ok(nx && (nx.plan === '/plan/' || nx.plan === '/onboarding.html'), `schedule link goes to the planner or onboarding (${nx && nx.plan})`);
-    ok(nx && nx.coach.some((h) => h === 'https://acethedat.com/contact.html'), 'coach card links the contact page');
+    ok(nx && nx.coach.some((h) => h === 'https://acethedat.com/book'), 'coach card links the booking page');
     ok(nx && /510 AA, 99th percentile/.test(nx.coachTxt) && !/\$\d/.test(nx.coachTxt), 'coach card uses the real credential and no price');
     ok(nx && nx.strong === (testInDays != null), `coach card is ${testInDays != null ? 'prominent with the test ' + testInDays + ' days out' : 'a quiet line with no close test date'}`);
     ok(nx && nx.small === 0, `every link in the block is at least 44 px tall (${nx && nx.small} short)`);

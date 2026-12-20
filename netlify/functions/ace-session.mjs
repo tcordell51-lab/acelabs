@@ -5,13 +5,14 @@
 // thing the answer says, and no page asks unless a visitor opens /sign-in/ by hand.
 import { json, signInEnabled, portalHandoffEnabled, accountsEnabled, sessionFromRequest, SESSION_COOKIE } from '../lib/ace-token.mjs';
 import { effectiveEnt, subjectScopes } from '../lib/ace-access.mjs';
-import { passPriceLabel, passDays, PLANS } from '../lib/ace-accounts.mjs';
+import { passPriceLabel, passDays, PLANS, fullPassOnSale } from '../lib/ace-accounts.mjs';
 
 /** What the pages need to know about accounts and the pass. Nothing at all while ACE_LABS_ACCOUNTS is off. */
 export function accountsInfo(env) {
   if (!accountsEnabled(env)) return { accounts: false };
   const days = passDays(env);
-  return { accounts: true, pass: { price: passPriceLabel(env), days },
+  // fullPass: whether the $249 pass and the $150 upgrade are on sale (held by default); the pass page hides them when false
+  return { accounts: true, fullPass: fullPassOnSale(env), pass: { price: passPriceLabel(env), days },
     plans: { ochem: { price: PLANS.ochem.label, days }, gchem: { price: PLANS.gchem.label, days }, all: { price: passPriceLabel(env), days }, upgrade: { price: PLANS.upgrade.label, days } } };
 }
 
