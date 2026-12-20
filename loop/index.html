@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastery loop (preview) · Ace Labs</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/shared/ace-dat-mark.svg">
+<link rel="stylesheet" href="/shared/ace-ui.css?v=9">
+<style>
+.aui .aui-btn--sm { min-height: 44px; }
+.lp-trail { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; }
+.lp-trail li { min-width: 52px; text-align: center; padding: 8px 10px; border-radius: 999px; border: 1px solid currentColor; font-weight: 700; font-size: 15px; opacity: .75; }
+.lp-trail li.lp-ok { opacity: 1; }
+.lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-lines { margin: 0; padding-left: 20px; }
+.lp-lines li { margin: 4px 0; font-size: 16px; line-height: 1.5; }
+.lp-acts { position: sticky; bottom: 0; padding: 12px 0; background: inherit; }
+.lp-picker { display: grid; gap: 12px; }
+.lp-preview { font-size: 14px; }
+.lp-door-grid { display: grid; gap: 12px; }
+@media (min-width: 760px) { .lp-door-grid { grid-template-columns: repeat(3, 1fr); } }
+.lp-door { text-align: left; cursor: pointer; min-height: 44px; font: inherit; color: inherit; }
+.lp-last { font-weight: 700; }
+.aui .lp-pic { display: block; width: 100%; max-width: 520px; margin: 0 auto; height: auto; border-radius: 12px; }
+</style>
+</head>
+<body class="aui">
+<main class="aui-wrap aui-stack" id="main">
+  <div id="stage" class="aui-stack"><p class="aui-lede">Loading.</p></div>
+  <p class="aui-small lp-preview" id="preview-note" hidden></p>
+</main>
+<script src="/shared/ace-skills.js?v=2"></script>
+<script src="/shared/ace-record.js?v=7"></script>
+<script src="/shared/ace-visuals.js?v=11"></script>
+<script src="/shared/ace-question.js?v=11"></script>
+<script src="/shared/ace-set.js?v=5"></script>
+<script src="/shared/loop/ace-loop-core.js?v=2"></script>
+<script src="/shared/loop/ace-loop-cards.js?v=3"></script>
+<script src="/shared/loop/ace-loop-gen-mole.js?v=2"></script>
+<script src="/shared/loop/ace-loop.js?v=3"></script>
+<script src="/shared/ace-ui.js?v=7" defer></script>
+<script>
+/* The mastery loop pilot (Dec 2026): Gen Chem mole conversions and OChem carbonyl chemistry.
+   Preview only: the page works with ?preview=loop and is linked from nowhere.
+   ?shift=N moves the page clock N days ahead, so a reviewer can try the next-day proof and the
+   7-day recheck. Thomas approved the pilot on a preview, Dec 11, 2026. */
+(function () {
+  var q = new URLSearchParams(location.search), stage = document.getElementById('stage');
+  var PILOTS = {
+    'gchem|mole-conv': { bank: '/data/gchem.json', name: 'Gen Chem: Mole Conversions', blurb: 'GuacaMOLE questions made fresh every round, every key worked by code.', gen: true },
+    'ochem|carbonyl': { bank: '/data/ochem.json', name: 'OChem: Carbonyl chemistry', blurb: 'From the OChem bank, every question checked in the November audit.' },
+    /* Ten more starting-out lessons, drafted Dec 11 for Thomas to check. */
+    'gchem|solutions': { bank: '/data/gchem.json', name: 'Gen Chem: Solutions and Concentration', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'gchem|gas-laws': { bank: '/data/gchem.json', name: 'Gen Chem: Gas Laws', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'gchem|ph-basics': { bank: '/data/gchem.json', name: 'Gen Chem: pH, pOH, Ka and Kb', blurb: 'Lesson draft, then the Gen Chem bank.' },
+    'bio|membranes': { bank: '/data/bio.json', name: 'Bio: Membranes and transport', blurb: 'Lesson draft, then the Bio bank.' },
+    'bio|krebs-etc': { bank: '/data/bio.json', name: 'Bio: Krebs cycle and electron transport', blurb: 'Lesson draft, then the Bio bank.' },
+    'bio|enzymes': { bank: '/data/bio.json', name: 'Bio: Enzymes', blurb: 'Lesson draft, then the Bio bank.' },
+    'ochem|mech-sne': { bank: '/data/ochem.json', name: 'OChem: Substitution and elimination', blurb: 'Lesson draft, then the OChem bank.' },
+    'ochem|ab-ochem': { bank: '/data/ochem.json', name: 'OChem: Acids and bases', blurb: 'Lesson draft, then the OChem bank.' },
+    'qr|pct-of': { bank: '/data/qr-topics.json', name: 'QR: Percent of a number', blurb: 'Lesson draft, then the QR bank.' },
+    'qr|rate-time': { bank: '/data/qr-topics.json', name: 'QR: Distance, rate and time', blurb: 'Lesson draft, then the QR bank.' }
+  };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  if (q.get('preview') !== 'loop') {
+    stage.textContent = '';
+    stage.appendChild(el('h1', 'aui-h1', 'Coming soon'));
+    var a = el('a', 'aui-btn', 'Back to Ace Labs'); a.href = '/'; stage.appendChild(a);
+    return;
+  }
+  var shift = Math.max(0, Math.min(60, parseInt(q.get('shift') || '0', 10) || 0));
+  function now() { return Date.now() + shift * 864e5; }
+  if (shift) { var note = document.getElementById('preview-note'); note.hidden = false; note.textContent = 'Preview clock: ' + shift + (shift === 1 ? ' day' : ' days') + ' ahead.'; }
+  var s = q.get('s'), t = q.get('t'), P = PILOTS[s + '|' + t];
+  if (!P) {
+    stage.textContent = '';
+    stage.appendChild(el('p', 'aui-kicker', 'Mastery loop, preview'));
+    stage.appendChild(el('h1', 'aui-h1', 'Pick a pilot topic'));
+    var list = el('div', 'lp-picker');
+    Object.keys(PILOTS).forEach(function (k) {
+      var c = el('a', 'aui-card aui-card--flat'), parts = k.split('|');
+      c.href = '?preview=loop&s=' + parts[0] + '&t=' + parts[1] + (shift ? '&shift=' + shift : '');
+      c.appendChild(el('h2', 'aui-h3', PILOTS[k].name)); c.appendChild(el('p', 'aui-small', PILOTS[k].blurb)); list.appendChild(c);
+    });
+    stage.appendChild(list);
+    return;
+  }
+  AceSet.load(P.bank).then(function (bank) {
+    var items = (bank.items || []).filter(function (it) { return it.section === s && it.topic === t; });
+    AceLoop.mount(stage, { section: s, topic: t, items: P.gen ? [] : items, now: now, src: 'loop-pilot',
+      generate: P.gen ? function (n, seed, kinds) { return AceLoopGenMole.many(n, seed, kinds); } : null });
+  }).catch(function () { stage.textContent = ''; stage.appendChild(el('p', 'aui-lede', 'The question bank did not load. Reload the page.')); });
+})();
+</script>
+</body>
+</html>
