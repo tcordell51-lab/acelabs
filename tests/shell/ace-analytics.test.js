@@ -36,6 +36,8 @@ test('pacing: under the floor it reports the count and does not call it enough',
   assert.strictEqual(p.sections[0].enough, false);
   assert.strictEqual(p.enough, false);
   assert.strictEqual(A.pacing([]).sections.length, 0);
+  // one diagnostic section (15 timed answers) is enough to show
+  assert.strictEqual(A.pacing(many(15, { section: 'qr', topic: 'probability' })).sections[0].enough, true);
 });
 
 test('exam seconds per question match the real section timings', () => {

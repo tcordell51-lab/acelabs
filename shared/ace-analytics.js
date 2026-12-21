@@ -16,7 +16,7 @@
      - every block says how many answers it stands on and carries `enough`. Under the floor the
        page shows the count and says it is too few to read, never a conclusion.
 
-   Floors (answers): pacing 20 per section and 5 per topic; confidence 20 rated answers;
+   Floors (answers): pacing 15 per section (one diagnostic section) and 5 per topic; confidence 20 rated answers;
    retention 5 misses that have come back at least once; trends 2 weeks with 10 answers each. */
 (function (root) {
   'use strict';
@@ -27,7 +27,7 @@
      90 PAT in 60, 50 Reading in 60, 40 QR in 45. Shown beside the student's own median as a
      reference line only. */
   var EXAM_SEC = { bio: 54, gchem: 54, ochem: 54, pat: 40, rc: 72, qr: 67.5 };
-  var FLOOR = { pacingSection: 20, pacingTopic: 5, confidence: 20, retention: 5, trendWeek: 10 };
+  var FLOOR = { pacingSection: 15, pacingTopic: 5, confidence: 20, retention: 5, trendWeek: 10 };
   /* A single answer longer than this is a walked-away tab, not thinking time. */
   var MAX_MS = 10 * 60 * 1000;
 

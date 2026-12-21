@@ -31,7 +31,7 @@
   /* ---- pacing ---- */
   var p = card('ins-pacing', 'Where your time goes');
   var ps = out.pacing.sections.filter(function (s) { return s.enough; });
-  if (!ps.length) need(p, out.pacing.n, A.FLOOR.pacingSection, 'timed answers in one section');
+  if (!ps.length) need(p, out.pacing.sections.reduce(function (m, x) { return Math.max(m, x.n); }, 0), A.FLOOR.pacingSection, 'timed answers in one section');
   else {
     p.setAttribute('data-enough', '1');
     p.appendChild(el('p', 'aui-small', 'Your middle time per question, beside what the real section allows. Answers with a lesson or picture open are left out.'));

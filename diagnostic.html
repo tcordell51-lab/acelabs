@@ -822,6 +822,17 @@ html:not(.diag-running) header.al-top{display:none}
 let pool = [];           // 60 drawn questions (15 each: Bio, GC, OChem, QR)
 let currentIdx = 0;
 let answers = {};        // { idx: choiceIndex }
+/* Time on each question (2026-12-21), so Progress can show where the clock went. Counted only
+   while the question is on screen and the tab is visible; revisits add up. */
+let qMs = {};            // { idx: milliseconds on screen }
+let shownIdx = -1, shownAt = 0;
+function tickQuestionTime(){
+  if(shownIdx >= 0 && shownAt){ qMs[shownIdx] = (qMs[shownIdx] || 0) + Math.max(0, Date.now() - shownAt); }
+  shownAt = (shownIdx >= 0 && !document.hidden) ? Date.now() : 0;
+}
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){ tickQuestionTime(); shownAt = 0; } else if(shownIdx >= 0) shownAt = Date.now();
+});
 let timerInterval = null;
 let secondsLeft = 45 * 60;
 let submitted = false;
@@ -831,8 +842,9 @@ let leaving = false;
 const INPROG_KEY = 'acelabs_diagnostic_inprogress';
 function saveProgress(){
   if(submitted || !pool.length) return;
+  tickQuestionTime();
   try{
-    localStorage.setItem(INPROG_KEY, JSON.stringify({ ids: pool.map(q => q.id), answers, currentIdx, secondsLeft, startedAt: Date.now() }));
+    localStorage.setItem(INPROG_KEY, JSON.stringify({ ids: pool.map(q => q.id), answers, currentIdx, secondsLeft, qMs, startedAt: Date.now() }));
   }catch(e){}
 }
 function clearProgress(){ try{ localStorage.removeItem(INPROG_KEY); }catch(e){} }
@@ -1113,6 +1125,7 @@ function startDiagnostic(){
   if (totalEl) totalEl.textContent = pool.length;
   currentIdx = 0;
   answers = {};
+  qMs = {}; shownIdx = -1; shownAt = 0;
   submitted = false;
   secondsLeft = 45 * 60;
 
@@ -1140,6 +1153,7 @@ function resumeDiagnostic(){
   const totalEl = document.getElementById('answeredTotal');
   if (totalEl) totalEl.textContent = pool.length;
   answers = Object.assign({}, p.answers || {});
+  qMs = Object.assign({}, p.qMs || {}); shownIdx = -1; shownAt = 0;
   currentIdx = Math.min(Math.max(0, p.currentIdx|0), pool.length - 1);
   submitted = false;
   secondsLeft = Math.max(30, Math.min(45 * 60, p.secondsLeft|0));
@@ -1202,6 +1216,7 @@ function showScreen(id){
 function renderQuestion(idx){
   const q = pool[idx];
   if(!q) return;
+  tickQuestionTime(); shownIdx = idx; shownAt = document.hidden ? 0 : Date.now();
 
   // Update header
   const sec = (q.section || '').toUpperCase();
@@ -1336,6 +1351,7 @@ function confirmSubmit(){
 
 function submitDiagnostic(){
   if(submitted) return;
+  tickQuestionTime(); shownIdx = -1; shownAt = 0;
   submitted = true;
   clearInterval(timerInterval);
   clearProgress();
@@ -1350,7 +1366,7 @@ function submitDiagnostic(){
   // Every answer goes into the shared record (Repair, Progress, Today), then the student goes
   // through the test question by question on /review/ (shared/ace-test-review.js).
   if(window.AceTestReview && window.AceRecord){
-    const rows = pool.map((q, i) => ({ item: q, picked: answers[i] !== undefined ? answers[i] : null }));
+    const rows = pool.map((q, i) => ({ item: q, picked: answers[i] !== undefined ? answers[i] : null, ms: Math.round(qMs[i] || 0) }));
     // The results screen comes first (raw counts, the three weakest areas, this week's plan); its
     // first button opens the question-by-question review of this run.
     window.AceTestReview.finish({ src: 'diagnostic', title: 'Diagnostic', rows, back: '/diagnostic.html' })
